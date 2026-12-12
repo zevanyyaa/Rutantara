@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from os import getpid
 from typing import Any
+from uuid import uuid4
 
 import structlog
+from redis.asyncio import Redis
+from redis.exceptions import RedisError
 
+from app.config.settings import get_settings
 from app.db.redis import get_cache
 
 log = structlog.get_logger(__name__)
@@ -35,6 +41,7 @@ class EventBus:
 
     def __init__(self) -> None:
         self._handlers: dict[str, list[Handler]] = defaultdict(list)
+        self._instance_id = uuid4().hex
 
     def subscribe(self, tipe: str, handler: Handler) -> None:
         self._handlers[tipe].append(handler)
@@ -42,20 +49,48 @@ class EventBus:
     def subscribe_many(self, tipe: str, handlers: list[Handler]) -> None:
         self._handlers[tipe].extend(handlers)
 
-    async def publish(self, tipe: str, data: dict[str, Any]) -> Event:
-        event = Event(tipe=tipe, data=data)
-        handlers = self._handlers.get(tipe, []) + self._handlers.get("*", [])
+    async def _dispatch(self, event: Event) -> None:
+        handlers = self._handlers.get(event.tipe, []) + self._handlers.get("*", [])
         for handler in handlers:
             try:
                 await handler(event)
             except Exception:  # noqa: BLE001
-                log.exception("event_handler_error", tipe=tipe)
-        # broadcast ke Redis untuk proses realtime/worker lain
+                log.exception("event_handler_error", tipe=event.tipe)
+
+    @property
+    def _origin(self) -> str:
+        return f"{getpid()}:{self._instance_id}"
+
+    async def publish(self, tipe: str, data: dict[str, Any]) -> Event:
+        event = Event(tipe=tipe, data=data)
+        await self._dispatch(event)
         try:
-            await get_cache().publish(CHANNEL_GEMPA, {"tipe": tipe, **data})
+            await get_cache().publish(CHANNEL_GEMPA, {
+                "tipe": tipe, "data": data, "origin": self._origin,
+            })
         except Exception:  # noqa: BLE001
-            pass
+            log.warning("event_redis_publish_failed", tipe=tipe)
         return event
+
+    async def listen_redis(self) -> None:
+        url = get_settings().redis_url
+        while True:
+            try:
+                async with Redis.from_url(url, socket_connect_timeout=3) as client:
+                    async with client.pubsub(ignore_subscribe_messages=True) as subscription:
+                        await subscription.subscribe(CHANNEL_GEMPA)
+                        async for message in subscription.listen():
+                            try:
+                                event = json.loads(message["data"])
+                            except (TypeError, ValueError):
+                                continue
+                            if not isinstance(event, dict) or event.get("origin") == self._origin:
+                                continue
+                            tipe, data = event.get("tipe"), event.get("data")
+                            if isinstance(tipe, str) and isinstance(data, dict):
+                                await self._dispatch(Event(tipe, data))
+            except (RedisError, OSError):
+                await asyncio.sleep(5)
 
     async def publish_many(self, events: list[tuple[str, dict[str, Any]]]) -> None:
         await asyncio.gather(*(self.publish(t, d) for t, d in events))

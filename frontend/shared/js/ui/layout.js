@@ -2,18 +2,19 @@
 RT.ui = RT.ui || {};
 
 RT.ui.initTheme = function () {
-  const saved = localStorage.getItem("rt_theme");
-  if (saved === "dark") document.documentElement.classList.add("dark");
+  const dark = document.documentElement.classList.contains("dark");
+  document.querySelectorAll("[data-theme-toggle]").forEach((button) => button.setAttribute("aria-pressed", String(dark)));
 };
 RT.ui.toggleTheme = function () {
   const dark = document.documentElement.classList.toggle("dark");
-  localStorage.setItem("rt_theme", dark ? "dark" : "light");
+  try { localStorage.setItem("rt_theme", dark ? "dark" : "light"); } catch {}
+  document.querySelectorAll("[data-theme-toggle]").forEach((button) => button.setAttribute("aria-pressed", String(dark)));
 };
 
 RT.ui.brandSVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2.2-6 3.4 12 2.6-9 2 3h6" /></svg>`;
 
 RT.ui.brandHTML = function (href) {
-  return `<a href="${href || "/app/public/index.html"}" class="rt-brand" style="text-decoration:none">
+  return `<a href="${href || "/"}" class="rt-brand" style="text-decoration:none">
     <span class="rt-brand-mark">${RT.ui.brandSVG}</span><span>Rutantara</span>
   </a>`;
 };
@@ -55,18 +56,80 @@ RT.ui.tzSelector = function () {
 };
 
 RT.ui.navbar = function (items) {
-  return `<nav class="rt-navbar">
-    <div class="rt-container rt-row" style="justify-content:space-between;width:100%">
+  const links = (items || []).map((item) => {
+    const current = item.href === location.pathname ? ' aria-current="page"' : "";
+    return `<a href="${item.href}"${current}>${item.label}</a>`;
+  }).join("");
+  return `<nav class="rt-navbar" aria-label="Navigasi utama">
+    <div class="rt-container rt-nav-frame">
       ${RT.ui.brandHTML()}
-      <div class="rt-nav-links">
-        ${(items || []).map((i) => `<a href="${i.href}">${i.label}</a>`).join("")}
-        ${RT.ui.tzSelectHTML()}
-        <button class="rt-btn rt-btn-ghost rt-btn-sm" onclick="RT.ui.toggleTheme()" title="Mode gelap">${RT.icon.get("moon")}</button>
+      <button type="button" class="rt-btn rt-nav-toggle" aria-controls="rt-nav-links" aria-expanded="false">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        Menu
+      </button>
+      <div class="rt-nav-links" id="rt-nav-links">
+        ${links}
+        <div class="rt-nav-preferences">
+          ${RT.ui.tzSelectHTML()}
+          <button class="rt-btn rt-btn-ghost rt-btn-sm" type="button" data-theme-toggle
+                  aria-label="Tema gelap" aria-pressed="${document.documentElement.classList.contains("dark")}"
+                  onclick="RT.ui.toggleTheme()">${RT.icon.get("moon")}</button>
+        </div>
       </div>
     </div>
   </nav>`;
 };
 
+document.addEventListener("click", (event) => {
+  const toggle = event.target.closest(".rt-nav-toggle");
+  if (toggle) {
+    toggle.setAttribute("aria-expanded", String(toggle.getAttribute("aria-expanded") === "false"));
+    return;
+  }
+  const link = event.target.closest(".rt-nav-links a");
+  const opened = document.querySelector('.rt-nav-toggle[aria-expanded="true"]');
+  if (opened && (link || !event.target.closest(".rt-navbar"))) {
+    opened.setAttribute("aria-expanded", "false");
+    if (link && document.activeElement === link && opened.getClientRects().length) {
+      const section = link.hash && link.pathname === location.pathname &&
+        document.getElementById(link.hash.slice(1));
+      if (section) {
+        section.tabIndex = -1;
+        section.focus({preventScroll: true});
+      } else {
+        opened.focus({preventScroll: true});
+      }
+    }
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !event.target.closest(".rt-navbar")) return;
+  const toggle = document.querySelector('.rt-nav-toggle[aria-expanded="true"]');
+  if (toggle && toggle.getClientRects().length) {
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.focus();
+  }
+});
+
 RT.ui.skeletonCards = function (n) {
   return Array.from({ length: n }).map(() => "").join("");
+};
+
+RT.ui.feedback = function (element, message, state = "info") {
+  element.dataset.state = state;
+  element.hidden = false;
+  element.textContent = message;
+};
+
+RT.ui.pending = function (button, { keepFocus = false } = {}) {
+  const wasDisabled = button.disabled;
+  if (keepFocus) button.setAttribute("aria-disabled", "true");
+  else button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  return () => {
+    if (keepFocus) button.removeAttribute("aria-disabled");
+    else button.disabled = wasDisabled;
+    button.removeAttribute("aria-busy");
+  };
 };

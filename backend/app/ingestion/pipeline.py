@@ -5,6 +5,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config.constants import Sumber
@@ -77,46 +78,50 @@ async def _process_raw_events(
     dedup_result = dedup_events(normalized)
     kanonik = dedup_result.kanonik
 
-    # 4. persist (cek duplikat terhadap DB)
+    # Serialize deduplication and insertion across pollers and backfills.
+    dialect = session.get_bind().dialect.name
+    if dialect == "postgresql":
+        await session.execute(text("SELECT pg_advisory_xact_lock(hashtext('rutantara:ingestion'))"))
+    elif dialect == "sqlite" and not session.in_transaction():
+        await session.execute(text("BEGIN IMMEDIATE"))
+
+    notifications = []
     for ev in kanonik:
-        try:
-            existing = await gempa_repo.find_duplicate(ev)
-            if existing is not None:
-                # bandingkan prioritas; jika sumber baru lebih tinggi -> update
-                if Sumber.priority(ev.sumber, realtime) < Sumber.priority(
-                    existing.sumber, existing.is_realtime
-                ):
-                    await gempa_repo.update_from_event(existing, ev)
-                    result.diperbarui += 1
-                    await bus.publish(
-                        EV_GEMPA_UPDATE, {"gempa_id": existing.id, "sumber": ev.sumber}
-                    )
-                else:
-                    existing.diperbarui_pada = existing.diperbarui_pada
-                    result.duplikat += 1
-                continue
-            gempa = await gempa_repo.add(ev)
-            result.baru += 1
-            await bus.publish(
-                EV_GEMPA_BARU,
-                {
-                    "gempa_id": gempa.id,
-                    "sumber": ev.sumber,
-                    "magnitudo": ev.magnitudo,
-                    "lat": ev.lat,
-                    "lon": ev.lon,
-                    "wilayah": ev.wilayah,
-                    "lokasi": ev.lokasi,
-                    "waktu_utc": ev.waktu_utc.isoformat(),
-                    "potensi_tsunami": ev.potensi_tsunami,
-                },
-            )
-            result.events.append(ev)
-        except Exception as exc:  # noqa: BLE001
-            log.exception("persist_gempa_error", sumber=ev.sumber, error=str(exc))
-            result.errori += 1
+        existing = await gempa_repo.find_duplicate(ev)
+        if existing is not None:
+            if Sumber.priority(ev.sumber, realtime) < Sumber.priority(
+                existing.sumber, existing.is_realtime
+            ):
+                await gempa_repo.update_from_event(existing, ev)
+                result.diperbarui += 1
+                notifications.append(
+                    (EV_GEMPA_UPDATE, {"gempa_id": existing.id, "sumber": ev.sumber})
+                )
+            else:
+                result.duplikat += 1
+            continue
+
+        gempa = await gempa_repo.add(ev)
+        result.baru += 1
+        notifications.append(
+            (EV_GEMPA_BARU, {
+                "gempa_id": gempa.id,
+                "sumber": ev.sumber,
+                "magnitudo": ev.magnitudo,
+                "lat": ev.lat,
+                "lon": ev.lon,
+                "wilayah": ev.wilayah,
+                "lokasi": ev.lokasi,
+                "waktu_utc": ev.waktu_utc.isoformat(),
+                "potensi_tsunami": ev.potensi_tsunami,
+            })
+        )
+        result.events.append(ev)
 
     await sumber_repo.mark_success(sumber_label, len(raw_events))
+    await session.commit()
+    for tipe, data in notifications:
+        await bus.publish(tipe, data)
     result.durasi_detik = round(time.perf_counter() - start, 2)
     return result
 
@@ -133,6 +138,7 @@ async def run_historical_fetch(
         raw = await fetcher.fetch(start, end)
     except Exception as exc:  # noqa: BLE001
         await sumber_repo.mark_error(sumber, str(exc))
+        await session.commit()
         log.exception("fetch_historis_gagal", sumber=sumber)
         return PipelineResult(sumber=sumber, errori=1)
     finally:
@@ -147,6 +153,7 @@ async def run_bmkg_realtime(session: AsyncSession) -> PipelineResult:
         raw = await fetcher.fetch_realtime()
     except Exception as exc:  # noqa: BLE001
         await sumber_repo.mark_error("BMKG", str(exc))
+        await session.commit()
         return PipelineResult(sumber="BMKG", errori=1)
     finally:
         await fetcher.close()

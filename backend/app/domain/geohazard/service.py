@@ -7,32 +7,54 @@ import asyncio
 import base64
 import json
 import hashlib
+import logging
 import math
 import re
+import sqlite3
 import time
 from collections import OrderedDict
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 
 import httpx
 
 from . import normalize as n
 from . import observatory as obs
 from .cache import DiskCache
+from .magma_store import MagmaStore
 from . import pvmbg_web as pw
 
 UTC = timezone.utc
-BMKG_ROOT = 'https://data.bmkg.go.id/gempabumi/'
 USGS_QUERY = 'https://earthquake.usgs.gov/fdsnws/event/1/query'
 DOMAINS = {'earthquake': 'magma_earthquake', 'landslide': 'magma_landslide', 'seismic': 'magma_seismic',
            'volcano': 'magma_volcano', 'summary': 'magma_summary'}
+MAGMA_CATALOGS = {
+    'earthquake': '/data/api/v2/earthquake-tsunami',
+    'landslide': '/data/api/v2/ground-movement',
+    'volcano': '/data/api/v2/volcano/var',
+}
+MAGMA_INTERVALS = {'earthquake': 1800, 'landslide': 3600, 'seismic': 900, 'volcano': 1800, 'summary': 3600}
+LOGIN_PATH = '/data/api/login/stakeholder'
+LOGIN_WINDOW = 3600
+
+
+class _HideStakeholderURL(logging.Filter):
+    def filter(self, record):
+        return LOGIN_PATH not in record.getMessage()
+
+
+logging.getLogger('httpx').addFilter(_HideStakeholderURL())
 
 
 class FeedError(Exception):
-    def __init__(self, state, message):
+    def __init__(self, state, message, status=None, retry_after=None):
         super().__init__(message)
         self.state = state
         self.message = message
+        self.status = status
+        self.retry_after = retry_after
 
 
 def official_path(path):
@@ -50,16 +72,23 @@ class GeoService:
         self.token_lock = asyncio.Lock()
         self.token = None
         self.token_until = 0.0
+        self.login_state = "login_configured"
         self.io = asyncio.Semaphore(8)
         self.config, self.config_error = self.read_config()
+        self.auth_cache = Path(self.s.data_dir) / "cache" / "magma-auth.json"
         self.disk = DiskCache(Path(self.s.data_dir)/'cache'/'geohazard_v4.sqlite3', getattr(self.s,'geohazard_cache_max_mb',32)*1024*1024) if getattr(self.s,'geohazard_cache_enabled',True) else None
+        self.magma_store = MagmaStore(Path(self.s.data_dir) / 'magma.sqlite3')
         self.metrics = dict(memory_hits=0, disk_hits=0, upstream_success=0, upstream_failure=0, stale_served=0, disk_write_failure=0)
 
     def disk_key(self, key):
         # Approved public mapping + account identity. Token rotation retains snapshots,
         # mapping/approval changes cannot reuse older content from another configuration.
         if key.startswith('magma:'):
-            raw = json.dumps([self.s.magma_app_id,self.config.get('endpoints',{})], sort_keys=True)
+            endpoints = self.config.get('endpoints', {})
+            if isinstance(endpoints, dict):
+                endpoints = {name: {k: v for k, v in spec.items() if k != 'sync_interval_seconds'}
+                             if isinstance(spec, dict) else spec for name, spec in endpoints.items()}
+            raw = json.dumps([self.s.magma_app_id,endpoints], sort_keys=True)
             return 'v4:'+hashlib.sha256(raw.encode()).hexdigest()+':'+key
         return 'v4:'+key
 
@@ -71,7 +100,7 @@ class GeoService:
         direct = self.s.magma_bearer_token.get_secret_value().strip()
         data = {'mode':'direct' if direct else 'login' if isinstance(self.config.get('login'),dict) and self.config['login'].get('path') else 'not_configured', 'jwt_expires_at':None, 'issuer_expired_at':None,'state':'unknown'}
         if not direct:
-            data['state']='not_configured' if data['mode']=='not_configured' else 'login_configured'
+            data['state']='not_configured' if data['mode']=='not_configured' else self.login_state
             return data
         # Unverified claims are only a local expiry hint, not authentication.
         try:
@@ -111,9 +140,13 @@ class GeoService:
                                                   transport=self.transport, trust_env=False) as client:
                         async with client.stream(method, url, params=params, json=json_body, data=form, headers=headers) as r:
                             if r.status_code in (401,403):
-                                raise FeedError('auth_required', 'Akses upstream ditolak (401/403). Periksa kredensial dan izin.')
+                                if r.status_code == 403 and 'text/html' in r.headers.get('content-type', ''):
+                                    raise FeedError('unavailable', 'Gateway MAGMA menolak request (HTTP 403 HTML).', 403)
+                                raise FeedError('auth_required', 'Akses upstream ditolak (401/403). Periksa kredensial dan izin.', r.status_code)
                             if r.status_code == 429:
-                                raise FeedError('unavailable', 'Batas permintaan upstream tercapai.')
+                                delay = r.headers.get('retry-after', '')
+                                raise FeedError('unavailable', 'Batas permintaan upstream tercapai.', 429,
+                                                int(delay) if delay.isdecimal() and len(delay) <= 8 else None)
                             if not 200 <= r.status_code < 300:
                                 raise FeedError('unavailable', f'Upstream HTTP {r.status_code}.')
                             chunks = bytearray()
@@ -189,9 +222,13 @@ class GeoService:
                 if not getattr(lock,'_waiters',None):self.locks.pop(key,None)
 
     async def bmkg(self, dataset):
-        urls = {'latest':'autogempa.json','significant':'gempaterkini.json','felt':'gempadirasakan.json'}
+        urls = {
+            'latest': self.s.bmkg_autogempa_url,
+            'significant': self.s.bmkg_terkini_url,
+            'felt': self.s.bmkg_dirasakan_url,
+        }
         async def fetch():
-            return n.bmkg(await self.json(BMKG_ROOT+urls[dataset]), dataset)
+            return n.bmkg(await self.json(urls[dataset]), dataset)
         return await self.cached('bmkg:'+dataset, fetch, 60)
 
     async def usgs(self):
@@ -258,14 +295,61 @@ class GeoService:
             return {**result, 'data': d}
         return result
 
-    async def bearer(self):
+    def read_auth_cache(self, identity):
+        try:
+            info = self.auth_cache.stat()
+            if not self.auth_cache.is_file() or info.st_mode & 0o077 or info.st_size > 20_000:
+                return {}
+            cached = json.loads(self.auth_cache.read_text(encoding='utf-8'))
+            return cached if isinstance(cached, dict) and cached.get('identity') == identity else {}
+        except (OSError, ValueError):
+            return {}
+
+    def store_auth_cache(self, payload):
+        # Write a private replacement before moving it into the cache.
+        temp = None
+        try:
+            self.auth_cache.parent.mkdir(parents=True, exist_ok=True)
+            with NamedTemporaryFile(mode='w', encoding='utf-8', dir=self.auth_cache.parent, delete=False) as file:
+                temp = Path(file.name)
+                json.dump(payload, file)
+            temp.replace(self.auth_cache)
+        except OSError:
+            raise FeedError('unavailable', 'Cache token MAGMA tidak dapat disimpan.') from None
+        finally:
+            if temp is not None:
+                temp.unlink(missing_ok=True)
+
+    def claim_login(self, identity, rejected, now):
+        # Serialize the short reservation across workers sharing this data directory.
+        try:
+            self.auth_cache.parent.mkdir(parents=True, exist_ok=True)
+            lock_file = self.auth_cache.with_suffix('.lock')
+            with closing(sqlite3.connect(lock_file)) as lock:
+                lock.execute('BEGIN IMMEDIATE')
+                cache = self.read_auth_cache(identity)
+                cached_token = cache.get('token')
+                if isinstance(cached_token, str) and cached_token and cached_token != rejected and (n.number(cache.get('expires')) or 0) > now:
+                    return cache, False
+                if cached_token == rejected and rejected:
+                    cache.pop('token', None)
+                    self.store_auth_cache(cache)
+                if (n.number(cache.get('retry_at')) or 0) > now:
+                    return cache, False
+                reserved = {'identity': identity, 'retry_at': now + LOGIN_WINDOW}
+                self.store_auth_cache(reserved)
+                return reserved, True
+        except (OSError, sqlite3.Error):
+            raise FeedError('unavailable', 'Cache token MAGMA tidak dapat dikunci.') from None
+
+    async def bearer(self, rejected=None):
         direct = self.s.magma_bearer_token.get_secret_value().strip()
         if direct:
             if self.token_status()['state']=='expired':
                 raise FeedError('auth_required','Klaim exp token MAGMA telah kedaluwarsa; isi token baru pada server.')
             return direct
         async with self.token_lock:
-            if self.token and time.monotonic() < self.token_until:
+            if self.token and self.token != rejected and time.monotonic() < self.token_until:
                 return self.token
             login = self.config.get('login') or {}
             if not isinstance(login, dict) or not login.get('path') or not login.get('token_path'):
@@ -274,21 +358,76 @@ class GeoService:
             app_id = self.s.magma_app_id
             if not app_id or not secret:
                 raise FeedError('auth_required', 'Isi MAGMA_APP_ID dan MAGMA_SECRET_KEY pada .env server.')
-            payload = login.get('body')
-            if not isinstance(payload, dict) or '$APP_ID' not in payload.values() or '$SECRET_KEY' not in payload.values():
-                raise FeedError('not_configured', 'Mapping body login harus memuat $APP_ID dan $SECRET_KEY.')
-            body = {k: app_id if v == '$APP_ID' else secret if v == '$SECRET_KEY' else v for k,v in payload.items()}
-            mode = login.get('encoding','json')
-            if mode not in ('json','form'):
+            mode = login.get('encoding', 'json')
+            if mode == 'query' and login['path'] != LOGIN_PATH:
+                raise FeedError('not_configured', 'Login query hanya diizinkan pada endpoint stakeholder MAGMA.')
+            if mode not in ('json', 'form', 'query'):
                 raise FeedError('not_configured', 'Encoding login belum didukung.')
-            raw, _ = await self.request('POST', official_path(login['path']), json_body=body if mode=='json' else None, form=body if mode=='form' else None, max_bytes=100_000)
-            obj = json.loads(raw)
-            token = n.at(obj, login['token_path'])
-            if not isinstance(token, str) or not token or len(token)>10000 or re.search(r'\s',token):
-                raise FeedError('invalid_response', 'Token login tidak ditemukan pada response.')
-            ttl = n.number(n.at(obj, login.get('expires_in_path'))) or 300
-            self.token, self.token_until = token, time.monotonic()+max(1,min(ttl-10,1800))
+            params = {'app_id': '$APP_ID', 'secret_key': '$SECRET_KEY'} if mode == 'query' else login.get('body')
+            if not isinstance(params, dict) or '$APP_ID' not in params.values() or '$SECRET_KEY' not in params.values():
+                raise FeedError('not_configured', 'Mapping login harus memuat $APP_ID dan $SECRET_KEY.')
+            values = {k: app_id if v == '$APP_ID' else secret if v == '$SECRET_KEY' else v for k, v in params.items()}
+            now = time.time()
+            if mode == 'query':
+                identity = hashlib.sha256(json.dumps([app_id, secret, login], sort_keys=True).encode()).hexdigest()
+                attempt, reserved = await asyncio.to_thread(self.claim_login, identity, rejected, now)
+                cached_token = attempt.get('token')
+                valid_for = (n.number(attempt.get('expires')) or 0) - now
+                if isinstance(cached_token, str) and cached_token and cached_token != rejected and valid_for > 0:
+                    self.token, self.token_until = cached_token, time.monotonic() + valid_for
+                    self.login_state = 'login_ok'
+                    return cached_token
+                if rejected and self.token == rejected:
+                    self.token, self.token_until = None, 0
+                if not reserved:
+                    self.login_state = 'login_deferred'
+                    raise FeedError('unavailable', attempt.get('message') or
+                                    'Login MAGMA dijeda sesuai batas permintaan upstream.',
+                                    retry_after=max(0, math.ceil((n.number(attempt.get('retry_at')) or now) - now)))
+            try:
+                raw, _ = await self.request('POST', official_path(login['path']),
+                    params=values if mode=='query' else None, json_body=values if mode=='json' else None,
+                    form=values if mode=='form' else None, headers={'Accept': 'application/json'}, max_bytes=100_000)
+                obj = json.loads(raw)
+                token = n.at(obj, login['token_path'])
+                if not isinstance(token, str) or not token or len(token)>10000 or re.search(r'\s',token):
+                    raise FeedError('invalid_response', 'Token login tidak ditemukan pada response.')
+            except FeedError as e:
+                self.login_state = e.state
+                if mode == 'query':
+                    attempt['message'] = e.message
+                    if e.retry_after is not None:
+                        attempt['retry_at'] = max(attempt['retry_at'], now + e.retry_after)
+                    await asyncio.to_thread(self.store_auth_cache, attempt)
+                    e.retry_after = math.ceil(attempt['retry_at'] - now)
+                raise
+            ttl = max(1, min((n.number(n.at(obj, login.get('expires_in_path'))) or 300) - 10, 1800))
+            if mode == 'query':
+                expiry = obj.get('expired_at')
+                if not isinstance(expiry, str) or not re.match(r'^\d{4}-\d{2}-\d{2}(?:$|[ T])', expiry):
+                    raise FeedError('invalid_response', 'Tanggal kedaluwarsa token MAGMA tidak sesuai kontrak.')
+                # MAGMA expires the token at midnight UTC following the published date.
+                valid_until = datetime.fromisoformat(expiry[:10]).replace(tzinfo=UTC) + timedelta(days=1)
+                ttl = valid_until.timestamp() - now - 10
+                if ttl <= 0:
+                    raise FeedError('auth_required', 'Token yang diterbitkan MAGMA sudah kedaluwarsa.')
+                await asyncio.to_thread(self.store_auth_cache, {
+                    **attempt, 'token': token, 'expires': now + ttl,
+                })
+            self.token, self.token_until = token, time.monotonic() + ttl
+            self.login_state = 'login_ok'
             return token
+
+    async def magma_json(self, path, params):
+        url = official_path(path)
+        token = await self.bearer()
+        try:
+            return await self.json(url, params=params, headers={'Authorization': 'Bearer ' + token})
+        except FeedError as e:
+            if e.status != 401 or self.s.magma_bearer_token.get_secret_value().strip():
+                raise
+            replacement = await self.bearer(rejected=token)
+            return await self.json(url, params=params, headers={'Authorization': 'Bearer ' + replacement})
 
     def spec(self, name):
         endpoints = self.config.get('endpoints')
@@ -299,27 +438,61 @@ class GeoService:
             raise FeedError('not_configured', 'Publikasi endpoint belum disetujui di konfigurasi server.')
         return spec
 
+    def magma_interval(self, name, spec):
+        value = spec.get('sync_interval_seconds')
+        return value if type(value) is int and 300 <= value <= 86400 else MAGMA_INTERVALS[name]
+
     async def magma(self, name):
-        async def fetch():
+        try:
             spec = self.spec(name)
-            url = official_path(spec['path'])
-            headers = {'Authorization':'Bearer '+await self.bearer()}
-            try:
-                obj = await self.json(url, params=spec.get('params') or {}, headers=headers)
-            except FeedError as e:
-                if e.state == 'auth_required' and not self.s.magma_bearer_token.get_secret_value().strip():
-                    self.token_until = 0
-                    headers = {'Authorization':'Bearer '+await self.bearer()}
-                    obj = await self.json(url, params=spec.get('params') or {}, headers=headers)
-                else:
-                    raise
-            rows = n.mapped(obj, spec, name)
-            if name == 'seismic':
-                for row in rows:
-                    if row.get('image_url'):
-                        row['media_id'] = hashlib.sha256(row['image_url'].encode()).hexdigest()[:32]
-            return rows
-        return await self.cached('magma:'+name, fetch, 120, 21600 if name in ('seismic','volcano','summary') else 86400*3)
+        except FeedError as e:
+            return dict(state=e.state, message=e.message, fetched_at=None, data=None)
+        key = self.disk_key('magma:'+name)
+        try:
+            record = await asyncio.to_thread(self.magma_store.state, key)
+            saved = record.get('saved')
+            data = record.get('data')
+            if saved is not None and name in ('earthquake','landslide') and spec['path'] == MAGMA_CATALOGS[name]:
+                data, _ = await asyncio.to_thread(self.magma_store.search, key, None, None, '', 60, 0)
+            if saved is None and self.disk:
+                previous = await asyncio.to_thread(self.disk.get, key)
+                if previous:
+                    saved, data = previous['saved'], previous['data']
+            gate = await asyncio.to_thread(self.magma_store.state, self.disk_key('magma:upstream'))
+        except (sqlite3.Error, OSError, ValueError):
+            return dict(state='unavailable', message='Penyimpanan lokal MAGMA tidak dapat dibaca.', fetched_at=None, data=None)
+        ttl = self.magma_interval(name, spec)
+        max_stale = max(ttl+120, 86400*3 if name in ('earthquake','landslide') else 21600)
+        now = time.time()
+        age = max(0, round(now - saved)) if saved is not None else None
+        error = record.get('error') or (gate.get('error') if gate.get('next_run', 0) > now else None)
+        if age is None:
+            return dict(state=error['state'] if error else 'loading',
+                        message=error['message'] if error else 'Menunggu sinkronisasi MAGMA pertama.',
+                        fetched_at=None, data=None)
+        if age > max_stale:
+            state, data = 'unavailable', None
+        elif age > ttl+120 or error:
+            state = 'stale'
+        else:
+            state = 'ok'
+        return dict(state=state, data=data, fetched_at=datetime.fromtimestamp(saved, UTC).isoformat(),
+                    message=error['message'] if error else None,
+                    upstream_state=error['state'] if error else None,
+                    cache=dict(hit='disk', ttl_seconds=ttl, max_stale_seconds=max_stale, age_seconds=age))
+
+    async def magma_archive(self, name, start, end, query, limit, offset):
+        if self.spec(name)['path'] != MAGMA_CATALOGS[name]:
+            raise FeedError('not_configured', 'Arsip MAGMA untuk sumber ini belum dikonfigurasi.')
+        key = self.disk_key('magma:'+name)
+        try:
+            rows, total = await asyncio.to_thread(self.magma_store.search, key, start, end, query, limit, offset)
+            progress = await asyncio.to_thread(self.magma_store.state, key+':history')
+            current = await asyncio.to_thread(self.magma_store.state, key)
+        except (sqlite3.Error, OSError, ValueError):
+            raise FeedError('unavailable', 'Arsip lokal MAGMA tidak dapat dibaca.') from None
+        return dict(data=rows, total=total, backfill_complete=bool(progress.get('complete')),
+                    available=bool(current.get('saved') or progress.get('end') or progress.get('volcanoes')))
 
     async def pvmbg_web(self):
         """One public archive request, shared by both domains; 30-minute TTL."""
@@ -359,7 +532,7 @@ class GeoService:
 
     def lookup_spec(self):
         p = self.config.get('lookup')
-        return p if isinstance(p,dict) and p.get('path') and p.get('fields') and p.get('public_display') is True else None
+        return p if isinstance(p,dict) and p.get('path') and (p.get('fields') or p.get('format') == 'location_awareness') and p.get('public_display') is True else None
 
     async def lookup(self, lat, lon):
         spec = self.lookup_spec()
@@ -370,6 +543,8 @@ class GeoService:
             raise FeedError('not_configured','Mapping parameter lokasi belum lengkap.')
         obj = await self.json(official_path(spec['path']), params={names['lat']:lat,names['lon']:lon})
         # No caching of exact user coordinates or raw result.
+        if spec.get('format') == 'location_awareness':
+            return n.magma_location(obj)
         return n.mapped(obj, spec, 'lookup')
 
     def layers(self):
@@ -389,7 +564,7 @@ class GeoService:
         edge = math.pi*6378137; step = 2*edge/(2**z)
         bbox = (x*step-edge,edge-(y+1)*step,(x+1)*step-edge,edge-y*step)
         params = dict(service='WMS',request='GetMap',version='1.1.1',layers=spec['name'],styles='',srs='EPSG:3857',
-                      bbox=','.join(map(str,bbox)),width=256,height=256,format='image/png',transparent='true')
+                      bbox=','.join(map(str,bbox)),width=256,height=256,format='image/png',transparent='true',tiled='true')
         raw, ct = await self.request('GET', official_path(wms['path']), params=params,max_bytes=1_000_000)
         if ct!='image/png' or not raw.startswith(b'\x89PNG\r\n\x1a\n'):
             raise FeedError('invalid_response','WMS bukan PNG valid.')
@@ -400,7 +575,7 @@ class GeoService:
             raise FeedError('not_configured','Media seismogram tidak valid.')
         result = await self.magma('seismic')
         url = next((a.get('image_url') for a in (result['data'] or []) if a.get('media_id') == media_id), None)
-        if not url or not n.safe_url(url, {'vsi.esdm.go.id','magma.esdm.go.id','magma.vsi.esdm.go.id'}):
+        if not n.magma_link(url, image=True):
             raise FeedError('not_configured','Media tidak ditemukan pada feed publik terpetakan.')
         # No credential forwarded to media hosts; only allow image PNG or JPEG.
         raw, ct = await self.request('GET',url,max_bytes=3_000_000)
@@ -413,7 +588,14 @@ class GeoService:
     async def shakemap(self, name):
         if len(name)>100 or not re.fullmatch(r'[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\.jpg',name,re.I):
             raise FeedError('not_configured','Nama ShakeMap tidak valid.')
-        raw, ct = await self.request('GET','https://static.bmkg.go.id/'+name,max_bytes=3_000_000)
-        if ct not in ('image/jpeg','image/jpg') or not raw.startswith(b'\xff\xd8\xff'):
-            raise FeedError('invalid_response','ShakeMap tidak tersedia sebagai JPEG.')
-        return raw
+        state = 'unavailable'
+        for base_url in ('https://cdn.bmkg.go.id/', 'https://bmkg-content-inatews.storage.googleapis.com/'):
+            try:
+                raw, ct = await self.request('GET', base_url + name, max_bytes=3_000_000)
+            except FeedError as error:
+                state = error.state
+                continue
+            if ct in ('image/jpeg', 'image/jpg') and raw.startswith(b'\xff\xd8\xff'):
+                return raw
+            state = 'invalid_response'
+        raise FeedError(state, 'Gambar ShakeMap BMKG tidak tersedia dari sumber resmi.')

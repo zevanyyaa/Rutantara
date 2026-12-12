@@ -1,9 +1,11 @@
 """Public, read-only geohazard gateway. All upstream URLs are server allowlisted."""
 from functools import lru_cache
 from collections import OrderedDict
+from datetime import date
 from time import monotonic
+from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Depends, Request
+from fastapi import APIRouter, HTTPException, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field
 
@@ -51,6 +53,23 @@ def upstream_error(e):
 @router.get('/dashboard')
 async def dashboard():
     return await service().dashboard()
+
+
+@router.get('/magma/archive/{kind}')
+async def magma_archive(
+    kind: Literal['earthquake', 'landslide', 'volcano'],
+    start: date | None = None, end: date | None = None,
+    q: str = Query('', max_length=120),
+    limit: int = Query(12, ge=1, le=60),
+    offset: int = Query(0, ge=0, le=1_000_000),
+):
+    if start and end and start > end:
+        raise HTTPException(422, 'Tanggal akhir harus sesudah tanggal mulai.')
+    try:
+        return await service().magma_archive(kind, start.isoformat() if start else None,
+                                             end.isoformat() if end else None, q.strip(), limit, offset)
+    except FeedError as e:
+        raise upstream_error(e) from None
 
 
 @router.get('/cap/{key:path}')

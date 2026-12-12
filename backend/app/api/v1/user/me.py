@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config.settings import get_settings
 from app.api.deps import db_session, get_current_user
 from app.models.user import User
 from app.repositories.user import UserRepository
@@ -80,6 +81,13 @@ async def set_konsen(
         jenis=row.jenis, disetujui=row.disetujui, versi_kebijakan=row.versi_kebijakan,
         waktu_setuju=row.waktu_setuju,
     )
+
+
+@router.get("/push/config")
+async def push_config(user: User = Depends(get_current_user)):
+    settings = get_settings()
+    key = settings.vapid_public_key if settings.vapid_private_key else ""
+    return {"vapid_public_key": key}
 
 
 @router.post("/push/subscribe")

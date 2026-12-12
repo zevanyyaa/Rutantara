@@ -15,9 +15,10 @@ from unittest.mock import patch
 import httpx
 from pydantic import SecretStr
 from app.domain.geohazard.service import GeoService, FeedError
+from app.domain.geohazard.magma_sync import sync_magma
 from app.domain.geohazard.cache import DiskCache
 from app.domain.geohazard import observatory as o, normalize as n
-from fixtures import USGS, BMKG, CAP, MAPPING, magma_response
+from fixtures import BMKG_URLS, USGS, BMKG, CAP, MAPPING, magma_response
 
 EMSC=b'#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName\nxyz|2026-12-11T00:00:00|-6.4|106.8|20|EMSC|RTS|||mb|4.2|EMSC|UJI EMSC'
 STATIONS=b'#Network|Station|Latitude|Longitude|Elevation|SiteName|StartTime|EndTime\nZZ|TEST|-6.4|106.8|10|Fixture|2000-01-01T00:00:00|'
@@ -45,7 +46,7 @@ class ObservatoryTests(unittest.TestCase):
 
 class CacheTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.path=Path(self.tmp.name);self.cfg=self.path/'magma.json';self.settings=SimpleNamespace(data_dir=self.path,magma_config_path=str(self.cfg),magma_app_id='test',magma_bearer_token=SecretStr('fixture-token'),magma_secret_key=SecretStr('fixture-secret'));self.calls=0
+        self.tmp=tempfile.TemporaryDirectory();self.addCleanup(self.tmp.cleanup);self.path=Path(self.tmp.name);self.cfg=self.path/'magma.json';self.settings=SimpleNamespace(**BMKG_URLS,data_dir=self.path,magma_config_path=str(self.cfg),magma_app_id='test',magma_bearer_token=SecretStr('fixture-token'),magma_secret_key=SecretStr('fixture-secret'));self.calls=0
     def good(self,r):self.calls+=1;return httpx.Response(200,json=BMKG)
     def bad(self,r):self.calls+=1;return httpx.Response(503)
     def service(self,transport):return GeoService(self.settings,httpx.MockTransport(transport))
@@ -58,10 +59,32 @@ class CacheTests(unittest.IsolatedAsyncioTestCase):
     async def test_expired_restart(self):
         a=self.service(self.good);await a.bmkg('latest');self.age(a,22000);b=self.service(self.bad);r=await b.bmkg('latest');self.assertIsNone(r['data']);self.assertEqual(r['state'],'unavailable')
     async def test_auth_fallback_public_only(self):
-        self.cfg.write_text(json.dumps({'endpoints':{'earthquake':{**MAPPING,'path':'/data/api/mock-earthquake'}}}));a=self.service(lambda r:httpx.Response(200,json=magma_response('earthquake')));r=await a.magma('earthquake');self.age(a,200);b=self.service(lambda r:httpx.Response(401));rr=await b.magma('earthquake');self.assertEqual(rr['state'],'stale');self.assertEqual(rr['upstream_state'],'auth_required');self.assertEqual(r['data'],rr['data']);self.assertNotIn('fixture-token',a.disk.path.read_bytes().decode('latin1'));self.assertNotIn('private_field',a.disk.path.read_bytes().decode('latin1'))
-        self.cfg.write_text(json.dumps({'endpoints':{'earthquake':{**MAPPING,'path':'/data/api/mock-earthquake','public_display':False}}}));c=self.service(lambda r:httpx.Response(401));self.assertIsNone((await c.magma('earthquake'))['data'])
+        spec = {**MAPPING, 'path': '/data/api/mock-earthquake'}
+        self.cfg.write_text(json.dumps({'endpoints': {'earthquake': spec}}))
+        a = self.service(lambda r: httpx.Response(200, json=magma_response('earthquake')))
+        await sync_magma(a)
+        r = await a.magma('earthquake')
+        key = a.disk_key('magma:earthquake')
+        a.magma_store.save(key, {**a.magma_store.state(key), 'next_run': 0})
+        b = self.service(lambda r: httpx.Response(401))
+        await sync_magma(b)
+        rr = await b.magma('earthquake')
+        assert rr['state'] == 'stale'
+        assert rr['upstream_state'] == 'auth_required'
+        assert r['data'] == rr['data']
+        assert b'fixture-token' not in a.magma_store.path.read_bytes()
+        assert b'private_field' not in a.magma_store.path.read_bytes()
+        self.cfg.write_text(json.dumps({'endpoints': {'earthquake': {**spec, 'public_display': False}}}))
+        assert (await self.service(self.bad).magma('earthquake'))['data'] is None
     async def test_auth_rotation_same_scope(self):
-        self.cfg.write_text(json.dumps({'endpoints':{'earthquake':{**MAPPING,'path':'/data/api/mock-earthquake'}}}));a=self.service(lambda r:httpx.Response(200,json=magma_response('earthquake')));await a.magma('earthquake');self.settings.magma_bearer_token=SecretStr('new-token');b=self.service(self.bad);r=await b.magma('earthquake');self.assertEqual(r['cache']['hit'],'disk')
+        self.cfg.write_text(json.dumps({'endpoints': {'earthquake': {**MAPPING, 'path': '/data/api/mock-earthquake'}}}))
+        a = self.service(self.bad)
+        key = a.disk_key('magma:earthquake')
+        assert a.disk.put(key, n.mapped(magma_response('earthquake'), MAPPING, 'earthquake'))
+        self.settings.magma_bearer_token = SecretStr('new-token')
+        r = await self.service(self.bad).magma('earthquake')
+        assert r['cache']['hit'] == 'disk'
+        assert self.calls == 0
     async def test_auth_expiry_hint(self):
         token='x.'+base64.urlsafe_b64encode(json.dumps({'exp':time.time()-10}).encode()).decode().rstrip('=')+'.x';self.settings.magma_bearer_token=SecretStr(token);a=self.service(self.bad);self.assertEqual(a.token_status()['state'],'expired');self.assertNotIn(token,json.dumps(a.token_status()));
         with self.assertRaises(FeedError):await a.bearer()

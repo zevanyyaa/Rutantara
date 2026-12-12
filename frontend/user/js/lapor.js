@@ -5,17 +5,34 @@ document.getElementById("navbar").innerHTML = RT.ui.navbar([{ href: "/app/user/i
 RT.ui.footer();
 RT.ui.tzSelector();
 
+const msg = document.getElementById("msg");
+const locationButton = document.getElementById("btn-lokasi");
 let coords = { lat: null, lon: null };
-document.getElementById("btn-lokasi").addEventListener("click", () => {
+locationButton.addEventListener("click", () => {
+  if (!navigator.geolocation) {
+    RT.ui.feedback(msg, "GPS tidak tersedia. Isi nama wilayah untuk melengkapi laporan.", "warning");
+    return;
+  }
+  const finish = RT.ui.pending(locationButton);
+  RT.ui.feedback(msg, "Mencari lokasi perangkat…");
   navigator.geolocation.getCurrentPosition(
-    (p) => { coords = { lat: p.coords.latitude, lon: p.coords.longitude }; RT.fmt.toast("Lokasi ditambahkan", "sukses"); },
-    (e) => RT.fmt.toast("Gagal lokasi: " + e.message, "error")
+    (p) => {
+      coords = { lat: p.coords.latitude, lon: p.coords.longitude };
+      RT.ui.feedback(msg, "Lokasi perangkat ditambahkan.", "success");
+      finish();
+    },
+    () => {
+      RT.ui.feedback(msg, "Lokasi belum dapat diambil. Anda tetap bisa mengisi wilayah dan mengirim laporan.", "warning");
+      finish();
+    },
+    {timeout:12000}
   );
 });
 
 document.getElementById("form-lapor").addEventListener("submit", async (ev) => {
   ev.preventDefault();
-  const msg = document.getElementById("msg");
+  const finish = RT.ui.pending(ev.currentTarget.querySelector("button[type=submit]"));
+  RT.ui.feedback(msg, "Mengirim laporan…");
   try {
     await RT.api.post("/user/lapor", {
       jenis: "merasakan",
@@ -25,8 +42,9 @@ document.getElementById("form-lapor").addEventListener("submit", async (ev) => {
       lat: coords.lat,
       lon: coords.lon,
     });
-    msg.textContent = "Laporan terkirim. Terima kasih!";
-    RT.fmt.toast("Laporan terkirim", "sukses");
+    RT.ui.feedback(msg, "Laporan terkirim dan menunggu verifikasi.", "success");
+    coords = { lat: null, lon: null };
     document.getElementById("form-lapor").reset();
-  } catch (e) { msg.textContent = "Gagal: " + e.message; RT.fmt.toast(e.message, "error"); }
+  } catch (e) { RT.ui.feedback(msg, "Laporan gagal dikirim. " + e.message, "error"); }
+  finally { finish(); }
 });

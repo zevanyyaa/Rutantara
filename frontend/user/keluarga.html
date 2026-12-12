@@ -6,21 +6,21 @@
   <title>Keluarga — Rutantara</title>
   <link rel="manifest" href="/app/pwa/manifest.json" />
   <link rel="stylesheet" href="/app/shared/vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
-  <link rel="stylesheet" href="/app/shared/css/user.css" media="screen" />
+  <link rel="stylesheet" href="/app/shared/css/user.css?v=4.3.1" media="screen" />
   <script src="/app/shared/vendor/leaflet/leaflet.js"></script>
 </head>
-<body class="page-full">
+<body>
+  <a class="rt-skip" href="#konten-utama">Lewati ke konten</a>
   <div id="navbar"></div>
-  <main class="page">
+  <main class="page" id="konten-utama" tabindex="-1">
     <header class="page-head">
       <div>
-        <div class="rt-eyebrow">Family control</div>
         <h1 class="rt-display">Keluarga</h1>
         <p class="page-head-sub">
-          Satu workspace untuk saling memantau posisi. Lokasi dikirim berkala dan
-          ditandai otomatis bila daerah anggota sedang terdampak bencana.
+          Kirim kabar dan pantau status anggota. Berbagi lokasi berkala memerlukan persetujuan Anda.
         </p>
       </div>
       <div class="mini-stats" id="family-stats">
@@ -30,6 +30,32 @@
         <div class="mini-stat"><b id="st-tanpa-kabar">-</b><span>Tanpa kabar</span></div>
       </div>
     </header>
+
+    <!-- Check-in tetap tersedia -->
+    <div class="page-grid two">
+      <section class="rt-card rt-col form-section">
+        <h2 class="rt-panel-title">Check-in sekarang</h2>
+        <div class="form-actions">
+          <button class="rt-btn rt-btn-primary rt-btn-lg" id="btn-aman" type="button">Saya aman</button>
+          <button class="rt-btn rt-btn-danger rt-btn-lg" id="btn-bantuan" type="button">Butuh bantuan</button>
+        </div>
+        <div class="rt-field">
+          <label class="rt-label" for="pesan">Pesan (opsional)</label>
+          <input class="rt-input" id="pesan" placeholder="mis. Saya di rumah, kondisi aman" />
+        </div>
+        <div id="status-checkin" class="rt-muted" style="font-size:13px"></div>
+      </section>
+
+      <section class="rt-card rt-col">
+        <div class="rt-row" style="justify-content:space-between">
+          <h2 class="rt-panel-title">Riwayat check-in</h2>
+          <span class="rt-faint" style="font-size:12px">
+            <b id="st-total">-</b> total · <b id="st-status">-</b>
+          </span>
+        </div>
+        <div id="riwayat" class="timeline"></div>
+      </section>
+    </div>
 
     <!-- Onboarding: belum punya workspace -->
     <section class="page-grid two sejajar" id="onboarding" hidden>
@@ -207,39 +233,14 @@
       </div>
     </div>
 
-    <!-- Check-in tetap tersedia -->
-    <div class="page-grid two">
-      <section class="rt-card rt-col form-section">
-        <h2 class="rt-panel-title">Check-in sekarang</h2>
-        <div class="form-actions">
-          <button class="rt-btn rt-btn-primary rt-btn-lg" id="btn-aman" type="button">Saya aman</button>
-          <button class="rt-btn rt-btn-danger rt-btn-lg" id="btn-bantuan" type="button">Butuh bantuan</button>
-        </div>
-        <div class="rt-field">
-          <label class="rt-label" for="pesan">Pesan (opsional)</label>
-          <input class="rt-input" id="pesan" placeholder="mis. Saya di rumah, kondisi aman" />
-        </div>
-        <div id="status-checkin" class="rt-muted" style="font-size:13px"></div>
-      </section>
-
-      <section class="rt-card rt-col">
-        <div class="rt-row" style="justify-content:space-between">
-          <h2 class="rt-panel-title">Riwayat check-in</h2>
-          <span class="rt-faint" style="font-size:12px">
-            <b id="st-total">-</b> total · <b id="st-status">-</b>
-          </span>
-        </div>
-        <div id="riwayat" class="timeline"></div>
-      </section>
-    </div>
   </main>
   <footer class="rt-footer"></footer>
 
   <script src="/app/shared/js/core/api.js"></script>
-  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/utils/format.js?v=4.3.0"></script>
   <script src="/app/shared/js/map/map.js"></script>
   <script src="/app/shared/js/ui/icons.js"></script>
-  <script src="/app/shared/js/ui/layout.js"></script>
+  <script src="/app/shared/js/ui/layout.js?v=4.3.0"></script>
   <script src="/app/user/js/keluarga.js"></script>
 </body>
 </html>

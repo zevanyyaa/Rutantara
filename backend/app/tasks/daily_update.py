@@ -28,9 +28,9 @@ async def daily_update() -> dict:
                 continue
             try:
                 res = await run_historical_fetch(session, sumber, start, end)
-                await session.commit()
                 hasil[sumber] = {"diambil": res.diambil, "baru": res.baru}
             except Exception as e:  # noqa: BLE001
+                await session.rollback()
                 log.exception("daily_update_gagal", sumber=sumber)
                 hasil[sumber] = {"error": str(e)}
     from app.tasks.evaluate_disaster import evaluate_pending

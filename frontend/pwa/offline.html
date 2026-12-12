@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Offline — Rutantara</title>
-  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
   <script src="/app/shared/js/ui/icons.js"></script>
 </head>
@@ -12,10 +13,10 @@
   <main class="rt-container" style="max-width:480px;padding-top:60px">
     <div class="rt-card rt-col">
       <h1 class="rt-h1">Anda sedang offline</h1>
-      <p class="rt-muted">Koneksi internet tidak tersedia. Data titik aman dan rute terakhir tetap tersedia dari cache perangkat.</p>
+      <p class="rt-muted">Koneksi internet tidak tersedia. Informasi gempa terbaru dan pencarian rute memerlukan koneksi.</p>
       <p class="rt-muted" style="font-size:13px">Jika terjadi gempa, utamakan keselamatan. Ikuti arahan BMKG dan petugas.</p>
       <button class="rt-btn rt-btn-primary" onclick="location.reload()">Coba lagi</button>
-      <a class="rt-btn" href="/app/user/rute.html">Rute terakhir (offline)</a>
+      <a class="rt-btn" href="/">Buka dashboard</a>
     </div>
   </main>
 </body>

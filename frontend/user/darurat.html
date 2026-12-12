@@ -4,15 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Darurat — Rutantara</title>
-  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
-  <link rel="stylesheet" href="/app/shared/css/user.css" media="screen" />
+  <link rel="stylesheet" href="/app/shared/css/user.css?v=4.3.1" media="screen" />
   <script src="/app/shared/js/ui/icons.js"></script>
 </head>
 <body>
   <main class="darurat-fullscreen" id="darurat">
-    <div style="font-size:30px;font-weight:900;color:#b42318"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg> MODE DARURAT</div>
-    <div id="judul" style="font-size:22px;font-weight:700">Gempa besar terdeteksi</div>
+    <div style="font-size:clamp(21px,6vw,30px);font-weight:850;color:var(--rt-danger)"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg> MODE DARURAT</div>
+    <h1 id="judul" class="rt-h1">Panduan darurat</h1>
+    <p id="darurat-status" class="rt-feedback" role="status">Memeriksa status wilayah…</p>
     <ul style="text-align:left;max-width:360px;font-size:16px">
       <li>Lindungi kepala, berlindung di bawah meja kokoh.</li>
       <li>Jauhi jendela, kaca, dan bangunan rapuh.</li>
@@ -26,8 +28,8 @@
     </div>
   </main>
   <script src="/app/shared/js/core/api.js?v=local2"></script>
-  <script src="/app/shared/js/utils/format.js"></script>
-  <script src="/app/user/js/darurat.js?v=local2"></script>
+  <script src="/app/shared/js/utils/format.js?v=4.3.0"></script>
+  <script src="/app/user/js/darurat.js?v=4.3.0"></script>
 </body>
 </html>
 

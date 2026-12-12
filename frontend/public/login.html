@@ -4,65 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Masuk — Rutantara</title>
-  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
 </head>
 <body>
   <div class="rt-auth">
-    <!-- Panel editorial kiri (khas Claude) -->
-    <aside class="rt-auth-aside">
-      <div class="rt-brand">
-        <span class="rt-brand-mark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2.2-6 3.4 12 2.6-9 2 3h6" /></svg></span><span>Rutantara</span>
-      </div>
-
-      <div>
-        <p class="rt-auth-quote">Pantau gempa Indonesia, temukan jalur aman, selamat.</p>
-        <div style="margin-top:34px;max-width:340px">
-          <div class="rt-auth-feature">
-            <span class="ico"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></span>
-            <div><strong>Realtime &amp; arsip</strong><br><span style="opacity:.85;font-size:14px">Data BMKG, USGS, EMSC, ISC dalam satu kanvas.</span></div>
-          </div>
-          <div class="rt-auth-feature">
-            <span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M6 17v-5a3 3 0 0 1 3-3h6a3 3 0 0 0 3-3"/></svg></span>
-            <div><strong>Rute ke titik aman</strong><br><span style="opacity:.85;font-size:14px">Evakuasi berbasis waktu tempuh, bukan jarak lurus.</span></div>
-          </div>
-          <div class="rt-auth-feature">
-            <span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-4 4-4 6 0s4 4 6 0 4-4 6 0"/></svg></span>
-            <div><strong>Perlindungan pesisir</strong><br><span style="opacity:.85;font-size:14px">Deteksi potensi tsunami &amp; estimasi waktu tiba.</span></div>
-          </div>
-        </div>
-      </div>
-
-      <p style="font-size:13px;opacity:.85">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg> Bukan sistem peringatan resmi. Rujukan resmi <strong>BMKG</strong> &amp; <strong>BNPB</strong>.
-      </p>
-    </aside>
-
-    <!-- Panel form kanan -->
     <main class="rt-auth-main">
-      <div class="rt-auth-card rt-fade-in">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:26px" class="rt-brand-row-desktop">
+      <div class="rt-auth-card">
+        <a class="rt-auth-brand rt-brand" href="/">
+          <span class="rt-brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h4l2.2-6 3.4 12 2.6-9 2 3h6"/></svg></span> Rutantara
+        </a>
+        <div class="rt-auth-heading">
           <div>
-            <span class="rt-eyebrow">Selamat datang kembali</span>
-            <h1 class="rt-h1" style="margin-top:6px">Masuk ke Rutantara</h1>
+            <h1 class="rt-h1">Masuk</h1>
           </div>
-          <button class="rt-btn rt-btn-ghost rt-btn-sm" onclick="RT.ui.toggleTheme()" title="Mode gelap"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+          <button class="rt-btn rt-btn-ghost rt-btn-sm" onclick="RT.ui.toggleTheme()" aria-label="Tema gelap" data-theme-toggle aria-pressed="false"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
         </div>
 
-        <form id="form-login" class="rt-col" style="gap:16px">
+        <form id="form-login" aria-describedby="msg" class="rt-col" style="gap:16px">
           <div class="rt-field">
             <label class="rt-label" for="email">Email</label>
             <input type="email" id="email" class="rt-input" placeholder="nama@email.com" required autocomplete="email" />
           </div>
           <div class="rt-field">
             <div style="display:flex;justify-content:space-between;align-items:center">
-              <label class="rt-label" for="password">Password</label>
-              <a href="/app/public/lupa-password.html" style="font-size:12.5px">Lupa?</a>
+              <label class="rt-label" for="password">Kata sandi</label>
+              <a href="/app/public/lupa-password.html" style="font-size:12.5px">Lupa kata sandi?</a>
             </div>
             <input type="password" id="password" class="rt-input" placeholder="••••••••" required autocomplete="current-password" />
           </div>
           <button class="rt-btn rt-btn-primary rt-btn-lg rt-btn-block" type="submit">Masuk</button>
-          <div id="msg" class="rt-muted" style="font-size:13.5px;min-height:18px"></div>
+          <div id="msg" role="status" class="rt-feedback"></div>
         </form>
 
         <div class="rt-row" style="justify-content:center;margin-top:22px;color:var(--rt-muted);font-size:14px">
@@ -70,37 +43,36 @@
         </div>
 
         <div style="margin-top:28px;padding-top:18px;border-top:1px solid var(--rt-border);text-align:center">
-          <a href="/app/public/index.html" class="rt-muted" style="font-size:13.5px">← Kembali ke peta publik</a>
+          <a href="/" class="rt-muted" style="font-size:13.5px">← Kembali ke peta publik</a>
         </div>
       </div>
     </main>
   </div>
 
   <script src="/app/shared/js/core/api.js"></script>
-  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/utils/format.js?v=4.3.0"></script>
   <script src="/app/shared/js/ui/icons.js"></script>
-<script src="/app/shared/js/ui/layout.js"></script>
+<script src="/app/shared/js/ui/layout.js?v=4.3.0"></script>
   <script>
     RT.ui.initTheme();
+    document.querySelector("[data-theme-toggle]")?.setAttribute("aria-pressed", String(document.documentElement.classList.contains("dark")));
     document.getElementById("form-login").addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const msg = document.getElementById("msg");
       const btn = ev.target.querySelector("button[type=submit]");
-      msg.textContent = "Memproses…"; btn.disabled = true;
+      const finish = RT.ui.pending(btn);
+      RT.ui.feedback(msg, "Memproses…");
       try {
         const user = await RT.auth.login(
           document.getElementById("email").value.trim(),
           document.getElementById("password").value
         );
-        msg.style.color = "var(--rt-success)";
-        msg.textContent = "Berhasil. Mengalihkan…";
+        RT.ui.feedback(msg, "Berhasil masuk. Mengalihkan…", "success");
         if (user.role === "admin" || user.role === "petugas") location.href = "/app/admin/index.html";
         else location.href = "/app/user/index.html";
       } catch (e) {
-        msg.style.color = "var(--rt-danger)";
-        msg.textContent = "Gagal masuk: " + e.message;
-        RT.fmt.toast("Gagal masuk: " + e.message, "error");
-        btn.disabled = false;
+        RT.ui.feedback(msg, "Gagal masuk: " + e.message, "error");
+        finish();
       }
     });
   </script>

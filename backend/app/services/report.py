@@ -13,7 +13,7 @@ class ReportService:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
         self.repo = LaporanRepository(session)
-        self.checkin = CheckInRepository(session)
+        self.checkins = CheckInRepository(session)
 
     async def buat_laporan(
         self,
@@ -61,7 +61,7 @@ class ReportService:
         self, user_id: str, status: str, pesan: str | None,
         lat: float | None, lon: float | None, bencana_id: str | None = None,
     ):
-        c = await self.checkin.create(
+        c = await self.checkins.create(
             user_id=user_id, status=status, pesan=pesan,
             lat=lat, lon=lon, bencana_id=bencana_id,
         )

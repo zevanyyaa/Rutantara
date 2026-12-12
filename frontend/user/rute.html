@@ -3,60 +3,76 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rute Aman — Rutantara</title>
+  <title>Jalur evakuasi — Rutantara</title>
   <link rel="stylesheet" href="/app/shared/vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
-  <link rel="stylesheet" href="/app/shared/css/user.css" media="screen" />
+  <link rel="stylesheet" href="/app/shared/css/user.css?v=4.3.1" media="screen" />
   <script src="/app/shared/vendor/leaflet/leaflet.js"></script>
 </head>
 <body>
+  <a class="rt-skip" href="#konten-utama">Lewati ke konten</a>
   <div id="navbar"></div>
-  <main class="rt-container rt-col" style="padding:16px;max-width:820px">
-    <div class="rt-card rt-col">
-      <h1 class="rt-h1">Rute aman</h1>
-      <p class="rt-muted" style="font-size:13px;margin:0">
-        Cari titik evakuasi terdaftar dan jalur jalan dalam area lokal. Kondisi jalan saat bencana belum terverifikasi; ikuti petugas dan rambu evakuasi.
-      </p>
-      <div class="rt-col" style="gap:8px">
-        <strong>Titik awal pencarian</strong>
-        <div id="lokasi-status" class="rt-muted" aria-live="polite">Belum ada titik awal.</div>
-        <div class="rt-row" style="flex-wrap:wrap">
-          <button class="rt-btn" type="button" id="btn-gps">Gunakan GPS</button>
-          <button class="rt-btn" type="button" id="btn-profil">Lokasi profil</button>
-          <button class="rt-btn" type="button" id="btn-pin" aria-pressed="false">Pilih titik di peta</button>
+  <main class="page route-page" id="konten-utama" tabindex="-1">
+    <header class="page-head">
+      <div>
+        <h1 class="rt-h1">Cari jalur evakuasi</h1>
+        <p class="page-head-sub">
+          Cari titik evakuasi terdaftar dan jalur jalan dalam area lokal. Kondisi jalan saat bencana belum terverifikasi; ikuti petugas dan rambu evakuasi.
+        </p>
+      </div>
+    </header>
+    <div class="route-layout">
+      <div class="rt-card rt-col">
+        <section class="route-origin" aria-labelledby="route-origin-title">
+          <h2 class="rt-h3" id="route-origin-title">Titik awal</h2>
+          <div id="lokasi-status" class="rt-muted" aria-live="polite">Belum ada titik awal.</div>
+          <div class="rt-row" style="flex-wrap:wrap">
+            <button class="rt-btn" type="button" id="btn-gps">Gunakan GPS</button>
+            <button class="rt-btn" type="button" id="btn-profil">Lokasi profil</button>
+            <button class="rt-btn" type="button" id="btn-pin" aria-controls="map" aria-pressed="false">Pilih titik di peta</button>
+          </div>
+        </section>
+        <div class="route-search">
+          <label class="rt-field"><span class="rt-label">Moda perjalanan</span>
+            <select id="mode" class="rt-input">
+              <option value="foot">Jalan kaki</option>
+              <option value="bike">Sepeda</option>
+              <option value="car">Mobil</option>
+            </select>
+          </label>
+          <label class="rt-field"><span class="rt-label">Jenis titik tujuan</span>
+            <select id="jenis" class="rt-input">
+              <option value="">Titik kumpul / tanah tinggi</option>
+              <option value="shelter">Shelter</option>
+              <option value="titik_kumpul">Titik kumpul</option>
+              <option value="tanah_tinggi">Tanah tinggi</option>
+              <option value="rumah_sakit">Rumah sakit</option>
+            </select>
+          </label>
+          <button class="rt-btn rt-btn-primary" id="btn-rute" type="button">Cari jalur</button>
         </div>
+        <p id="rute-feedback" class="rt-feedback" role="status"></p>
+        <div id="rute-info" class="rt-col"></div>
       </div>
-      <div class="rt-row" style="flex-wrap:wrap">
-        <label style="flex:1;min-width:120px">Mode
-          <select id="mode" class="rt-input">
-            <option value="foot">Jalan kaki</option>
-            <option value="bike">Sepeda</option>
-            <option value="car">Mobil</option>
-          </select>
-        </label>
-        <label style="flex:1">Jenis titik
-          <select id="jenis" class="rt-input">
-            <option value="">Rekomendasi (titik kumpul / tanah tinggi)</option>
-            <option value="shelter">Shelter</option>
-            <option value="titik_kumpul">Titik kumpul</option>
-            <option value="tanah_tinggi">Tanah tinggi</option>
-            <option value="rumah_sakit">Rumah sakit</option>
-          </select>
-        </label>
-        <button class="rt-btn rt-btn-primary" id="btn-rute" type="button">Cari rute lokal</button>
-      </div>
-      <div id="rute-info" class="rt-col" aria-live="polite"></div>
+      <section class="rt-card rt-col route-map-card" aria-labelledby="route-map-title">
+        <h2 class="rt-panel-title" id="route-map-title">Peta evakuasi</h2>
+        <div id="map" class="rt-map" aria-label="Peta titik awal dan jalur evakuasi"></div>
+        <div id="route-pin-tools" class="rt-pin-tools" hidden>
+          <p class="rt-muted">Geser dengan tombol panah atau klik titik pada peta.</p>
+          <button type="button" class="rt-btn" id="route-center">Pilih pusat peta</button>
+        </div>
+      </section>
     </div>
-    <div class="rt-card"><div id="map" class="rt-map"></div></div>
   </main>
   <footer class="rt-footer"></footer>
   <script src="/app/shared/js/core/api.js?v=local2"></script>
-  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/utils/format.js?v=4.3.0"></script>
   <script src="/app/shared/js/map/map.js"></script>
   <script src="/app/shared/js/ui/icons.js"></script>
-<script src="/app/shared/js/ui/layout.js"></script>
-  <script src="/app/user/js/routing.js?v=local2"></script>
+  <script src="/app/shared/js/ui/layout.js?v=4.3.0"></script>
+  <script src="/app/user/js/routing.js?v=4.3.0"></script>
 </body>
 </html>
 

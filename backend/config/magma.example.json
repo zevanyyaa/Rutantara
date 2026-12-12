@@ -1,18 +1,67 @@
 {
   "login": {
-    "path": "",
-    "encoding": "json",
-    "body": {},
-    "token_path": "",
-    "expires_in_path": ""
+    "path": "/data/api/login/stakeholder",
+    "encoding": "query",
+    "token_path": "token"
   },
   "endpoints": {
-    "earthquake": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}},
-    "landslide": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}},
-    "seismic": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}},
-    "volcano": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}},
-    "summary": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}}
+    "earthquake": {
+      "path": "/data/api/v2/earthquake-tsunami",
+      "public_display": false,
+      "items_path": "data",
+      "time_zone_path": "time_zone",
+      "fields": {
+        "id": "id", "title": "judul", "time": "date",
+        "lat": "latitude", "lon": "longitude", "magnitude": "magnitude",
+        "depth_km": "kedalaman", "location": "lokasi", "description": "deskripsi",
+        "instruction": "rekomendasi", "tsunami": "berpotensi_tsunami", "url": "url"
+      }
+    },
+    "landslide": {
+      "path": "/data/api/v2/ground-movement",
+      "public_display": false,
+      "items_path": "data",
+      "time_zone_path": "time_zone",
+      "fields": {
+        "id": "id", "title": "judul", "time": "iso_datetime", "lat": "latitude",
+        "lon": "longitude", "location": "kabupaten_kota", "description": "deskripsi",
+        "instruction": "rekomendasi", "url": "url"
+      }
+    },
+    "seismic": {
+      "path": "/data/api/v2/volcano/helicorder",
+      "public_display": false,
+      "items_path": "data.data",
+      "fields": {
+        "id": "id", "title": "volcano_name", "station": "scnl",
+        "description": "preview.caption", "image_url": "preview.url"
+      }
+    },
+    "volcano": {
+      "path": "/data/api/v2/volcano/var",
+      "public_display": false,
+      "items_path": "",
+      "fields": {
+        "id": "gunung_api.code", "title": "gunung_api.nama", "status": "gunung_api.status",
+        "time": "laporan_terakhir.tanggal", "lat": "gunung_api.koordinat.latitude",
+        "lon": "gunung_api.koordinat.longitude", "description": "laporan_terakhir.visual.deskripsi",
+        "instruction": "laporan_terakhir.rekomendasi", "url": "url"
+      }
+    },
+    "summary": {
+      "path": "/data/api/v2/home/esdm",
+      "public_display": false,
+      "format": "highlights"
+    }
   },
-  "lookup": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}},
-  "wms": {"path": "", "layers": []}
+  "lookup": {
+    "path": "/data/api/public/geohazard/my-location",
+    "public_display": false,
+    "format": "location_awareness",
+    "params": {"lat": "lat", "lon": "lng"}
+  },
+  "wms": {
+    "path": "/data/api/public/geohazard/map-layer/wms",
+    "layers": [{"id": "jabar-zonasi", "name": "stakeholder_pvmbg:Jabar_Zonasi", "label": "Zonasi Jawa Barat (PVMBG)"}]
+  }
 }

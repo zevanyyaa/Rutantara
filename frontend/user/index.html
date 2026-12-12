@@ -6,38 +6,43 @@
   <title>Dashboard — Rutantara</title>
   <link rel="manifest" href="/app/pwa/manifest.json" />
   <link rel="stylesheet" href="/app/shared/vendor/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
-  <link rel="stylesheet" href="/app/shared/css/user.css" media="screen" />
+  <link rel="stylesheet" href="/app/shared/css/user.css?v=4.3.1" media="screen" />
   <script src="/app/shared/vendor/leaflet/leaflet.js"></script>
 </head>
-<body>
+<body class="rt-resident">
+  <a class="rt-skip" href="#konten-utama">Lewati ke konten</a>
   <div id="navbar"></div>
 
-  <main class="dash">
-    <header class="dash-head rt-row" style="justify-content:space-between;flex-wrap:wrap;gap:14px">
-      <div>
-        <div class="rt-eyebrow" id="dash-greeting">Dashboard warga</div>
-        <h1 class="rt-display" style="font-size:27px;margin-top:4px">Halo, <span id="dash-name">Warga</span></h1>
-        <p class="rt-muted" style="margin:5px 0 0;font-size:13.5px" id="dash-sub">Pantau kondisi dan kesiapsiagaan Anda hari ini.</p>
-      </div>
-      <div class="rt-row" style="gap:8px">
-        <span class="rt-badge rt-badge-soft-info" id="dash-wilayah">Wilayah Anda</span>
-        <button class="rt-btn rt-btn-sm" id="dash-refresh">↻ Muat ulang</button>
+  <main class="dash" id="konten-utama" tabindex="-1">
+    <header class="dash-head">
+      <h1 class="rt-h1">Pantauan Anda</h1>
+      <div class="rt-row">
+        <span class="rt-muted" id="dash-wilayah">Wilayah Anda</span>
+        <button class="rt-btn rt-btn-sm" id="dash-refresh" type="button">Muat ulang</button>
       </div>
     </header>
 
-    <section class="rt-card status-card status-aman rt-col" id="status-card">
+    <section class="rt-card status-card status-unknown rt-col" id="status-card" aria-labelledby="status-title">
       <div class="rt-row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
         <div class="rt-row" style="gap:9px">
-          <span class="rt-muted" style="font-size:13px">RINGKASAN PEMANTAUAN RUTANTARA</span>
+          <span class="rt-muted" style="font-size:13px">Status pemantauan</span>
           <span class="rt-badge" id="status-level">Memuat…</span>
         </div>
         <span class="rt-muted" style="font-size:12px" id="status-time">-</span>
       </div>
-      <div class="rt-stat-big" id="status-title">Memuat status…</div>
+      <h2 class="status-title" id="status-title" aria-live="polite">Memuat status wilayah…</h2>
       <div class="rt-muted" id="status-sub"></div>
       <div class="rt-row" style="gap:8px;flex-wrap:wrap;margin-top:4px" id="status-meta"></div>
+    </section>
+
+    <section class="dash-actions" aria-label="Aksi warga">
+      <a href="/app/user/rute.html" class="rt-btn rt-btn-primary" id="btn-route">Jalur evakuasi</a>
+      <a href="/app/user/keluarga.html" class="rt-btn">Keluarga &amp; check-in</a>
+      <button class="rt-btn" id="btn-share" type="button">Bagikan lokasi</button>
+      <button class="rt-btn rt-btn-danger" id="btn-sos" type="button">Kirim SOS</button>
     </section>
 
     <div class="dash-grid">
@@ -68,23 +73,13 @@
 
       <aside class="rt-col" style="min-width:0">
         <section class="rt-card rt-col">
-          <h2 class="rt-panel-title">Aksi cepat</h2>
-          <div class="quick-actions">
-            <a href="/app/user/rute.html" class="rt-btn rt-btn-primary rt-btn-block" id="btn-route">Rute ke titik aman</a>
-            <button class="rt-btn rt-btn-block" id="btn-share">Bagikan lokasi live</button>
-            <button class="rt-btn rt-btn-danger rt-btn-block" id="btn-sos">SOS — minta bantuan</button>
-            <a href="/app/user/lapor.html" class="rt-btn rt-btn-block">Saya merasakan gempa</a>
-          </div>
-        </section>
-
-        <section class="rt-card rt-col">
-          <h2 class="rt-panel-title">Menu Anda</h2>
+          <h2 class="rt-panel-title">Layanan warga</h2>
           <nav class="dash-menu">
-            <a href="/app/public/index.html#seismik">◇ Observatorium seismik &amp; geologi</a>
-            <a href="/app/user/riwayat.html">◇ Riwayat aktivitas</a>
-            <a href="/app/user/keluarga.html">◇ Keluarga & check-in</a>
-            <a href="/app/user/pesisir.html" id="link-pesisir" style="display:none">◇ Status pesisir</a>
-            <a href="/app/user/profil.html">◇ Profil & konsen</a>
+            <a href="/#seismik">Observatorium seismik &amp; geologi</a>
+            <a href="/app/user/riwayat.html">Riwayat aktivitas</a>
+            <a href="/app/user/lapor.html">Laporkan gempa dirasakan</a>
+            <a href="/app/user/pesisir.html" id="link-pesisir" style="display:none">Status pesisir</a>
+            <a href="/app/user/profil.html">Profil & konsen</a>
           </nav>
         </section>
 
@@ -102,9 +97,9 @@
           <h2 class="rt-panel-title">Gempa terbaru</h2>
           <span class="rt-muted" style="font-size:12.5px" id="gempa-count">-</span>
         </div>
-        <a class="rt-btn rt-btn-sm" href="/app/public/index.html">Lihat peta &amp; arsip penuh</a>
+        <a class="rt-btn rt-btn-sm" href="/">Lihat peta &amp; arsip penuh</a>
       </div>
-      <div class="gempa-table-wrap" id="terbaru"></div>
+      <div class="gempa-table-wrap" id="terbaru" role="region" aria-label="Tabel gempa terbaru" tabindex="0"></div>
     </section>
 
     <div class="dash-grid-bottom">
@@ -124,17 +119,25 @@
     </div>
   </main>
 
+  <dialog id="sos-dialog" class="rt-confirm" aria-labelledby="sos-title" aria-describedby="sos-copy">
+    <h2 class="rt-h2" id="sos-title">Kirim SOS ke petugas?</h2>
+    <p id="sos-copy">Rutantara menyertakan posisi perangkat jika tersedia.</p>
+    <form method="dialog" class="rt-confirm-actions">
+      <button type="submit" class="rt-btn" value="cancel" autofocus>Batal</button>
+      <button type="submit" class="rt-btn rt-btn-danger" value="send">Kirim SOS</button>
+    </form>
+  </dialog>
   <footer class="rt-footer"></footer>
 
   <script src="/app/shared/js/core/api.js?v=local2"></script>
-  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/utils/format.js?v=4.3.0"></script>
   <script src="/app/shared/js/map/map.js"></script>
   <script src="/app/shared/js/core/sse.js"></script>
   <script src="/app/shared/js/ui/icons.js"></script>
-  <script src="/app/shared/js/ui/layout.js"></script>
-  <script src="/app/user/js/home.js?v=local2"></script>
+  <script src="/app/shared/js/ui/layout.js?v=4.3.0"></script>
+  <script src="/app/user/js/home.js?v=4.3.1"></script>
   <script src="/app/user/js/livelocation.js"></script>
   <script src="/app/user/js/alert.js"></script>
-  <script src="/app/user/js/sos.js"></script>
+  <script src="/app/user/js/sos.js?v=4.3.0"></script>
 </body>
 </html>

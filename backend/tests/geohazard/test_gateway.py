@@ -11,7 +11,8 @@ import httpx
 from pydantic import SecretStr
 from app.domain.geohazard import normalize as n
 from app.domain.geohazard.service import GeoService, FeedError, official_path
-from fixtures import BMKG, USGS, FEED, CAP, UUID, MAPPING, magma_response
+from app.domain.geohazard.magma_sync import sync_magma
+from fixtures import BMKG_URLS, BMKG, USGS, FEED, CAP, UUID, MAPPING, magma_response
 
 
 class ParserTests(unittest.TestCase):
@@ -68,7 +69,7 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.dir=tempfile.TemporaryDirectory();self.addCleanup(self.dir.cleanup)
         self.cfg=Path(self.dir.name)/'magma.json'
-        self.settings=SimpleNamespace(magma_config_path=str(self.cfg),data_dir=Path(self.dir.name),magma_bearer_token=SecretStr(''),magma_secret_key=SecretStr('test-secret-only'),magma_app_id='test-app')
+        self.settings=SimpleNamespace(**BMKG_URLS,magma_config_path=str(self.cfg),data_dir=Path(self.dir.name),magma_bearer_token=SecretStr(''),magma_secret_key=SecretStr('test-secret-only'),magma_app_id='test-app')
         self.requests=[];self.fail=False;self.login_count=0
     def mock(self,req):
         self.requests.append(req);host=req.url.host;path=req.url.path
@@ -77,7 +78,7 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
             from test_pvmbg_web import HTML
             self.assertNotIn('authorization',req.headers)
             return httpx.Response(200,content=HTML,headers={'content-type':'text/html'})
-        if host=='data.bmkg.go.id':return httpx.Response(200,json=BMKG)
+        if host=='www.bmkg.go.id':return httpx.Response(200,json=BMKG)
         if host=='earthquake.usgs.gov':return httpx.Response(200,json=USGS)
         if host=='www.seismicportal.eu':return httpx.Response(200,content=b'#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName\nfixture|2026-12-11T00:00:00|-6.4|106.8|20|EMSC|RTS|||mb|4.2|EMSC|UJI: EMSC')
         if host=='service.earthscope.org':return httpx.Response(200,content=b'#Network|Station|Latitude|Longitude|Elevation|SiteName|StartTime|EndTime\nZZ|TEST|-6.4|106.8|10|UJI: metadata|2000-01-01T00:00:00|')
@@ -89,7 +90,7 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
         if path.endswith('/mock-lookup'):
             self.assertNotIn('authorization',req.headers);return httpx.Response(200,json=magma_response('lookup'))
         if path.endswith('/test-image.png'):return httpx.Response(200,content=b'\x89PNG\r\n\x1a\nfixture',headers={'content-type':'image/png'})
-        if host=='static.bmkg.go.id':return httpx.Response(200,content=b'\xff\xd8\xfffixture',headers={'content-type':'image/jpeg'})
+        if host=='cdn.bmkg.go.id':return httpx.Response(200,content=b'\xff\xd8\xfffixture',headers={'content-type':'image/jpeg'})
         if '/mock-' in path:
             self.assertEqual(req.headers.get('authorization'),'Bearer fake-bearer');return httpx.Response(200,json=magma_response(path.split('mock-')[-1]))
         return httpx.Response(404)
@@ -101,7 +102,17 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
     async def test_dashboard_unconfigured(self):
         s=self.svc();r=await s.dashboard();self.assertEqual(r['feeds']['magma_earthquake']['state'],'not_configured');self.assertEqual(r['feeds']['usgs']['state'],'ok');self.assertEqual(r['feeds']['magma_cap']['state'],'ok');self.assertEqual(len(self.requests),8);self.assertEqual(r['feeds']['pvmbg_web_earthquake']['state'],'ok')
     async def test_dashboard_auth_and_single_login(self):
-        s=self.svc(self.config());r=await s.dashboard();self.assertTrue(all(f['state']=='ok' for f in r['feeds'].values()));self.assertEqual(self.login_count,1);self.assertNotIn('fake-bearer',json.dumps(r));self.assertNotIn('test-secret-only',json.dumps(r))
+        s = self.svc(self.config())
+        assert (await s.dashboard())['feeds']['magma_earthquake']['state'] == 'loading'
+        assert self.login_count == 0
+        await sync_magma(s)
+        calls = len(self.requests)
+        r = await s.dashboard()
+        assert all(f['state'] == 'ok' for f in r['feeds'].values())
+        assert len(self.requests) == calls
+        assert self.login_count == 1
+        assert 'fake-bearer' not in json.dumps(r)
+        assert 'test-secret-only' not in json.dumps(r)
     async def test_cache_singleflight(self):
         s=self.svc();await asyncio.gather(*[s.bmkg('latest') for _ in range(12)]);self.assertEqual(len(self.requests),1)
     async def test_stale_fallback(self):
@@ -123,11 +134,50 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
     async def test_shakemap_filename_and_mime(self):
         s=self.svc();r=await s.shakemap('20261212000000.mmi.jpg');self.assertTrue(r.startswith(b'\xff\xd8\xff'))
         with self.assertRaises(FeedError):await s.shakemap('../secret.jpg')
+
+    async def test_shakemap_uses_bmkg_storage_when_cdn_returns_challenge(self):
+        name = '20261212000000.mmi.jpg'
+        image = b'\xff\xd8\xfffixture'
+        requests = []
+
+        def respond(request):
+            requests.append(str(request.url))
+            if request.url.host == 'cdn.bmkg.go.id':
+                return httpx.Response(403, content=b'<html>challenge</html>', headers={'content-type': 'text/html'})
+            return httpx.Response(200, content=image, headers={'content-type': 'image/jpeg'})
+
+        service = GeoService(self.settings, transport=httpx.MockTransport(respond))
+        self.assertEqual(await service.shakemap(name), image)
+        self.assertEqual(requests, [
+            'https://cdn.bmkg.go.id/' + name,
+            'https://bmkg-content-inatews.storage.googleapis.com/' + name,
+        ])
+
+    async def test_shakemap_rejects_non_jpeg_from_both_sources(self):
+        def respond(request):
+            return httpx.Response(200, content=b'<html>not a JPEG</html>', headers={'content-type': 'image/jpeg'})
+
+        service = GeoService(self.settings, transport=httpx.MockTransport(respond))
+        with self.assertRaises(FeedError) as failure:
+            await service.shakemap('20261212000000.mmi.jpg')
+        self.assertEqual(failure.exception.state, 'invalid_response')
+
     async def test_seismic_media_without_token(self):
-        s=self.svc(self.config());r=await s.magma('seismic');raw,ct=await s.seismic_image(r['data'][0]['media_id']);self.assertEqual(ct,'image/png');self.assertNotIn('authorization',self.requests[-1].headers)
+        s = self.svc(self.config())
+        await sync_magma(s)
+        r = await s.magma('seismic')
+        raw, ct = await s.seismic_image(r['data'][0]['media_id'])
+        assert ct == 'image/png'
+        assert 'authorization' not in self.requests[-1].headers
     async def test_auth_rejected(self):
         self.settings.magma_bearer_token=SecretStr('invalid')
-        c=self.config();self.cfg.write_text(json.dumps(c));s=GeoService(self.settings,transport=httpx.MockTransport(lambda r:httpx.Response(401)));r=await s.magma('earthquake');self.assertEqual(r['state'],'auth_required');self.assertIsNone(r['data'])
+        c = self.config()
+        self.cfg.write_text(json.dumps(c))
+        s = GeoService(self.settings, transport=httpx.MockTransport(lambda r: httpx.Response(401)))
+        await sync_magma(s)
+        r = await s.magma('earthquake')
+        assert r['state'] == 'auth_required'
+        assert r['data'] is None
     async def test_no_publish_without_approval(self):
         c=self.config();c['endpoints']['earthquake']['public_display']=False;s=self.svc(c);r=await s.magma('earthquake');self.assertEqual(r['state'],'not_configured');self.assertEqual(len(self.requests),0)
     async def test_invalid_json(self):

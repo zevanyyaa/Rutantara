@@ -36,7 +36,7 @@ RT.ui.injectBrandStyle = function () {
 RT.ui.injectBrandStyle();
 
 RT.ui.brandHTML = function (href) {
-  return `<a href="${href || "/app/public/index.html"}" class="rt-brand" style="text-decoration:none">
+  return `<a href="${href || "/"}" class="rt-brand" style="text-decoration:none">
     <span class="rt-brand-mark rt-brand-logo">${RT.ui.brandLogoHTML()}</span><span>Rutantara</span>
   </a>`;
 };

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,12 +41,12 @@ async def integrasi_gempa(
 @router.post("/webhook", response_model=WebhookOut, status_code=201)
 async def daftar_webhook(
     body: WebhookIn,
-    request: Request,
     auth: dict = Depends(get_api_key_user),
     session: AsyncSession = Depends(db_session),
 ):
     hook = Webhook(
-        url=body.url, event=body.event, secret=body.secret,
+        nama=(body.url.host or "Webhook")[:120],
+        url=str(body.url), event=body.event, secret=body.secret,
         api_key_id=auth.get("id") if auth.get("tipe") == "apikey" else None,
     )
     session.add(hook)

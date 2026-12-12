@@ -29,23 +29,24 @@ function validLocation(lat, lon) {
 function escapeText(value) {
   return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
-function showMessage(message) {
-  info.textContent = message;
+function showMessage(message, state = "info") {
+  info.replaceChildren();
+  RT.ui.feedback(document.getElementById("rute-feedback"), message, state);
 }
-function invalidate(message = "Tekan Cari rute lokal untuk mencari ulang.") {
+function invalidate(message = "Pilihan berubah. Cari jalur lagi untuk memperbarui hasil.") {
   requestVersion++;
   routeLayer.clearLayers();
+  searchButton.removeAttribute("aria-disabled");
+  searchButton.removeAttribute("aria-busy");
   searchButton.disabled = !from;
-  searchButton.textContent = "Cari rute lokal";
+  searchButton.textContent = "Cari jalur";
   showMessage(message);
 }
 function setOrigin(lat, lon, source, accuracy = null) {
   if (!validLocation(lat, lon)) return false;
   locatingVersion++;
   from = { lat, lon, source, accuracy };
-  picking = false;
-  pinButton.setAttribute("aria-pressed", "false");
-  pinButton.textContent = "Pilih titik di peta";
+  setPicking(false);
   originLayer.clearLayers();
   const marker = L.marker([lat, lon], { draggable: true }).addTo(originLayer).bindPopup("Titik awal pencarian");
   marker.on("dragend", () => {
@@ -68,7 +69,8 @@ function getPosition() {
 }
 async function locate(autoSearch = false) {
   const id = ++locatingVersion;
-  gpsButton.disabled = true;
+  const finish = RT.ui.pending(gpsButton);
+  if (!autoSearch) RT.ui.feedback(document.getElementById("rute-feedback"), "Memeriksa lokasi perangkat…");
   try {
     const p = await getPosition();
     if (id !== locatingVersion) return;
@@ -83,18 +85,22 @@ async function locate(autoSearch = false) {
     }
     if (autoSearch) await cariRute();
   } catch (e) {
-    if (id === locatingVersion) showMessage("GPS tidak tersedia. Gunakan lokasi profil atau pilih titik di peta; tidak ada lokasi cadangan otomatis.");
+    if (id === locatingVersion) {
+      RT.ui.feedback(document.getElementById("rute-feedback"), "GPS tidak tersedia. Pilih titik awal di peta atau gunakan lokasi profil.", "warning");
+      if (!autoSearch) pinButton.focus({preventScroll:true});
+    }
   } finally {
-    gpsButton.disabled = false;
+    finish();
   }
 }
 
 async function cariRute() {
+  if (searchButton.hasAttribute("aria-busy")) return;
   if (!from) { showMessage("Tentukan titik awal terlebih dahulu."); return; }
   const id = ++requestVersion;
   const origin = { ...from };
   routeLayer.clearLayers();
-  searchButton.disabled = true;
+  const finish = RT.ui.pending(searchButton, {keepFocus:true});
   searchButton.textContent = "Mencari…";
   showMessage("Memeriksa titik terdaftar dan jaringan jalan lokal…");
   const q = new URLSearchParams({ lat: origin.lat, lon: origin.lon, mode: modeSelect.value });
@@ -110,17 +116,18 @@ async function cariRute() {
     if (!options.length) { showMessage("Jaringan jalan belum tersedia. Garis lurus tidak ditampilkan sebagai rute."); return; }
     renderRute(data, options, 0, origin);
   } catch (e) {
-    if (id === requestVersion) showMessage("Pencarian gagal: " + e.message + ". Tidak menggunakan rute tersimpan.");
+    if (id === requestVersion) showMessage("Jalur gagal dimuat. Periksa koneksi lalu coba lagi.", "error");
   } finally {
     if (id === requestVersion) {
-      searchButton.disabled = false;
-      searchButton.textContent = "Cari rute lokal";
+      finish();
+      searchButton.textContent = "Cari jalur";
     }
   }
 }
 
 function renderRute(data, options, selected, origin) {
   routeLayer.clearLayers();
+  RT.ui.feedback(document.getElementById("rute-feedback"), "");
   const utama = options[selected];
   const allLayers = L.featureGroup().addTo(routeLayer);
   // Display only the checked route; alternative selection switches geometry and instructions together.
@@ -152,7 +159,11 @@ function renderRute(data, options, selected, origin) {
   `;
   const focus = () => map.fitBounds(allLayers.getBounds(), { padding: [35, 35], maxZoom: 17 });
   document.getElementById("btn-fokus-rute").addEventListener("click", focus);
-  info.querySelectorAll("[data-route-index]").forEach((el) => el.addEventListener("click", () => renderRute(data, options, Number(el.dataset.routeIndex), origin)));
+  info.querySelectorAll("[data-route-index]").forEach(button => button.addEventListener("click", () => {
+    const index = Number(button.dataset.routeIndex);
+    renderRute(data, options, index, origin);
+    info.querySelector(`[data-route-index="${index}"]`).focus({preventScroll:true});
+  }));
   focus();
 }
 
@@ -164,14 +175,30 @@ profileButton.addEventListener("click", () => {
     showMessage("Lokasi profil belum tersedia. Pilih GPS atau pin manual.");
   }
 });
+function setPicking(active) {
+  picking = active;
+  pinButton.setAttribute("aria-pressed", String(active));
+  pinButton.textContent = active ? "Batalkan pemilihan" : "Pilih titik di peta";
+  document.getElementById("route-pin-tools").hidden = !active;
+  map.getContainer().dataset.picking = String(active);
+}
+function chooseOrigin({lat, lng}) {
+  if (setOrigin(lat, lng, "Pin manual")) searchButton.focus();
+}
 pinButton.addEventListener("click", () => {
   locatingVersion++;
-  picking = !picking;
-  pinButton.setAttribute("aria-pressed", String(picking));
-  pinButton.textContent = picking ? "Batalkan pemilihan" : "Pilih titik di peta";
-  if (picking) showMessage("Klik posisi awal yang tepat pada peta di bawah.");
+  setPicking(!picking);
+  RT.ui.feedback(document.getElementById("rute-feedback"), picking ? "Pilih posisi awal pada peta." : "");
+  if (picking) map.getContainer().focus();
 });
-map.on("click", (e) => { if (picking) setOrigin(e.latlng.lat, e.latlng.lng, "Pin manual"); });
+document.getElementById("route-center").addEventListener("click", () => chooseOrigin(map.getCenter()));
+document.querySelector(".route-map-card").addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || !picking) return;
+  setPicking(false);
+  RT.ui.feedback(document.getElementById("rute-feedback"), "");
+  pinButton.focus();
+});
+map.on("click", ({latlng}) => { if (picking) chooseOrigin(latlng); });
 modeSelect.addEventListener("change", () => invalidate());
 typeSelect.addEventListener("change", () => invalidate());
 searchButton.disabled = true;

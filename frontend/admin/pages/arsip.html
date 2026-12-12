@@ -1,11 +1,25 @@
 <div class="rt-col">
-  <form id="form-arsip" class="rt-card rt-row" style="flex-wrap:wrap">
-    <label>Mulai <input type="date" id="start" class="rt-input" /></label>
-    <label>Selesai <input type="date" id="end" class="rt-input" /></label>
-    <label>Min M <input type="number" step="0.1" id="minMag" class="rt-input" style="width:90px" /></label>
-    <label>Wilayah <select id="wilayah" class="rt-input"><option value="">Semua</option><option>Sumatra</option><option>Jawa</option><option>Kalimantan</option><option>Sulawesi</option><option>Bali-Nusa Tenggara</option><option>Maluku</option><option>Papua</option><option>Laut/Lepas Pantai</option></select></label>
-    <button class="rt-btn rt-btn-primary" type="submit">Cari</button>
-    <a class="rt-btn" id="csv" href="#">Ekspor CSV</a>
+  <form id="form-arsip" class="rt-card admin-filters" aria-label="Filter arsip">
+    <label class="rt-field"><span class="rt-label">Mulai</span><input type="date" id="start" class="rt-input" /></label>
+    <label class="rt-field"><span class="rt-label">Selesai</span><input type="date" id="end" class="rt-input" /></label>
+    <label class="rt-field"><span class="rt-label">Magnitudo minimum</span><input type="number" step="0.1" id="minMag" class="rt-input" /></label>
+    <label class="rt-field"><span class="rt-label">Wilayah</span>
+      <select id="wilayah" class="rt-input">
+        <option value="">Semua</option>
+        <option>Sumatra</option>
+        <option>Jawa</option>
+        <option>Kalimantan</option>
+        <option>Sulawesi</option>
+        <option>Bali-Nusa Tenggara</option>
+        <option>Maluku</option>
+        <option>Papua</option>
+        <option>Laut/Lepas Pantai</option>
+      </select>
+    </label>
+    <div class="admin-action-row">
+      <button class="rt-btn rt-btn-primary" type="submit">Cari</button>
+      <a class="rt-btn" id="csv" href="#">Ekspor CSV</a>
+    </div>
   </form>
-  <div id="arsip-hasil" class="rt-card rt-col"></div>
+  <div id="arsip-hasil" class="rt-card rt-col" aria-live="polite"></div>
 </div>

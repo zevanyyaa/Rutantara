@@ -31,8 +31,8 @@ async def test_geo_filter_and_dedup_resilient():
     assert len(dd.kanonik) == 1
 
 
-async def test_osrm_down_fallback():
-    """Routing fallback menghasilkan rute garis lurus bila OSRM tak tersedia."""
+async def test_osrm_down_returns_no_route():
+    """Tidak ada rute navigasi ketika OSRM tidak tersedia."""
     from app.domain.routing.engine import RoutingEngine
     from app.domain.routing.safe_zone import SafePoint
 
@@ -45,9 +45,7 @@ async def test_osrm_down_fallback():
     engine.osrm.table = fake_table  # type: ignore[assignment]
 
     routes = await engine.compute_routes(-0.9, 119.85, candidates, mode="foot")
-    assert routes
-    assert routes[0].sumber == "fallback"
-    assert routes[0].geometri["type"] == "LineString"
+    assert routes == []
 
 
 async def test_sumber_status_shows_unknown_when_no_data(client):

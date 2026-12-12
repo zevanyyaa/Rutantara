@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import db_session, get_current_user
+from app.core.rate_limit import AUTH_LIMIT, limiter
 from app.models.user import User
 from app.schemas.auth import (
     LoginIn,
@@ -22,12 +23,18 @@ from app.services.auth import AuthService
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
+def auth_limit(endpoint):
+    return limiter.limit(AUTH_LIMIT)(endpoint) if limiter else endpoint
+
+
 @router.post("/register", response_model=PesanRespons, status_code=201)
-async def register(body: RegisterIn, session: AsyncSession = Depends(db_session)):
-    svc = AuthService(session)
-    await svc.register(body.email, body.password, body.nama, body.telepon)
+@auth_limit
+async def register(body: RegisterIn, request: Request, session: AsyncSession = Depends(db_session)):
+    sent = await AuthService(session).register(body.email, body.password, body.nama, body.telepon)
     return PesanRespons(
-        pesan="Registrasi berhasil. Silakan cek email untuk verifikasi.",
+        pesan="Registrasi berhasil. Silakan cek email untuk verifikasi."
+        if sent
+        else "Registrasi berhasil. Email verifikasi belum terkirim.",
     )
 
 
@@ -56,14 +63,12 @@ async def verify(body: VerifyIn, session: AsyncSession = Depends(db_session)):
 
 
 @router.post("/reset", response_model=PesanRespons)
-async def reset_request(body: ResetRequestIn, session: AsyncSession = Depends(db_session)):
-    token = await AuthService(session).request_reset(body.email)
-    # token dikirim via email di produksi; di sini hanya respons generik
-    return PesanRespons(
-        pesan="Jika email terdaftar, instruksi reset telah dikirim."
-        if token is not None
-        else "Jika email terdaftar, instruksi reset telah dikirim."
-    )
+@auth_limit
+async def reset_request(
+    body: ResetRequestIn, request: Request, session: AsyncSession = Depends(db_session)
+):
+    await AuthService(session).request_reset(body.email)
+    return PesanRespons(pesan="Jika email terdaftar, periksa inbox untuk instruksi reset.")
 
 
 @router.post("/reset/konfirmasi", response_model=PesanRespons)

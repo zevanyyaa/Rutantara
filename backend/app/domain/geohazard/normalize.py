@@ -214,10 +214,35 @@ def cap_detail(raw):
 # Explicit field mapping (no guessing). Map the documented upstream fields, including
 # timestamp with timezone and lat/lon separately, then publish only these fields.
 PUBLIC_FIELDS = {'id','title','time','lat','lon','magnitude','depth_km','description','instruction','status','url',
-                 'tsunami','felt','mmi','mechanism','impact','cause','location','station','image_url','period','unit','value'}
+                 'tsunami','felt','mmi','mechanism','impact','cause','location','station','image_url','period','unit','value',
+                 'notice_number'}
+MAGMA_HOSTS = {'vsi.esdm.go.id', 'magma.esdm.go.id', 'magma.vsi.esdm.go.id'}
+INDONESIA_OFFSETS = {'WIB': '+07:00', 'WITA': '+08:00', 'WIT': '+09:00'}
 
 
-def mapped(payload, spec, kind):
+def magma_link(value, image=False):
+    url = safe_url(value, MAGMA_HOSTS)
+    if not url:
+        return None
+    parsed = urlsplit(url)
+    if parsed.fragment:
+        return None
+    if not parsed.query:
+        return url
+    if image and parsed.hostname == MAGMA_HOST and re.fullmatch(r'/data/api/public/data-feed/[0-9]+/image', parsed.path):
+        if re.fullmatch(r'size=[a-zA-Z0-9_-]{1,24}', parsed.query):
+            return url
+    return None
+
+
+def magma_time(value, zone):
+    if isinstance(value, str) and isinstance(zone, str) and zone.upper() in INDONESIA_OFFSETS:
+        if re.fullmatch(r'\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}', value):
+            value += INDONESIA_OFFSETS[zone.upper()]
+    return timestamp(value)
+
+
+def mapped(payload, spec, kind, *, require_id=False):
     raw = at(payload, spec.get('items_path', ''))
     if spec.get('single') and isinstance(raw, dict):
         raw = [raw]
@@ -241,12 +266,65 @@ def mapped(payload, spec, kind):
         for k in ('magnitude','depth_km','mmi','value'):
             clean[k] = number(row.get(k))
         for k in ('url','image_url'):
-            url = safe_url(row.get(k), {'vsi.esdm.go.id','magma.esdm.go.id','magma.vsi.esdm.go.id'})
-            # Public media links must not carry signed query strings or fragments.
-            clean[k] = url if url and not urlsplit(url).query and not urlsplit(url).fragment else None
-        clean.update(id='magma:'+kind+':'+(text(row.get('id'), 120) or str(i)), title=title, kind=kind,
-                     source='PVMBG / MAGMA', time=timestamp(row.get('time')), lat=la, lon=lo)
+            clean[k] = magma_link(row.get(k), image=k=='image_url')
+        if isinstance(row.get('tsunami'), bool):
+            clean['tsunami'] = 'Potensi tsunami pada kajian MAGMA: ' + ('ya' if row['tsunami'] else 'tidak')
+        report_date = row.get('time')
+        if isinstance(report_date, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', report_date):
+            clean.update(report_date=report_date, date_label='Tanggal laporan')
+        identifier = text(row.get('id'), 120)
+        if require_id and not identifier:
+            raise ValueError('MAGMA report is missing a stable ID')
+        clean.update(id='magma:'+kind+':'+(identifier or str(i)), title=title, kind=kind,
+                     source='PVMBG / MAGMA', time=magma_time(row.get('time'), at(item, spec.get('time_zone_path'))),
+                     lat=la, lon=lo)
         result.append(clean)
     if raw and not result:
         raise ValueError('MAGMA no valid mapped rows')
     return result
+
+
+def magma_location(payload):
+    data = at(payload, 'data')
+    if at(payload, 'success') is not True or not isinstance(data, dict):
+        raise ValueError('MAGMA Location Awareness response')
+    area = ', '.join(filter(None, (text(data.get(k), 120) for k in ('kab_kota', 'provinsi'))))
+    groups = {
+        'volcano': ('Gunung api', 'namobj', 'remark'),
+        'volcano_advisory': ('Rekomendasi gunung api', 'judul', 'rekomendasi'),
+        'ground_movement': ('Kerentanan gerakan tanah', 'unsur', 'keterangan'),
+        'earthquake': ('Kawasan rawan gempa', 'kelas', 'namobj'),
+        'tsunami': ('Kawasan rawan tsunami', 'kelas', 'namobj'),
+    }
+    if not any(key in data for key in groups):
+        raise ValueError('MAGMA Location Awareness layers missing')
+    rows = []
+    for key, (label, name, description) in groups.items():
+        item = data.get(key)
+        if not isinstance(item, dict):
+            continue
+        title = text(item.get(name), 160)
+        rows.append(dict(id=f'magma:lookup:{key}', kind='lookup', source='PVMBG / MAGMA',
+                         title=f'{label} · {title}' if title else label,
+                         status=area, description=text(item.get(description))))
+    return rows
+
+
+def magma_highlights(payload):
+    if not isinstance(payload, dict) or not {'gempa_bumi', 'gerakan_tanah', 'gunung_api'} <= payload.keys():
+        raise ValueError('MAGMA Highlights response')
+    rows = []
+    for key, label in (('gempa_bumi', 'Gempa bumi'), ('gerakan_tanah', 'Gerakan tanah')):
+        item = payload.get(key)
+        if isinstance(item, dict) and text(item.get('lokasi')):
+            rows.append(dict(id=f'magma:summary:{key}', kind='summary', source='PVMBG / MAGMA',
+                             title=f'{label} · {text(item["lokasi"], 220)}',
+                             description=text(item.get('date'), 120), url=magma_link(item.get('url'))))
+    levels = at(payload, 'gunung_api.original')
+    for level in levels[:4] if isinstance(levels, list) else []:
+        status = text(at(level, 'status'), 80)
+        count = number(at(level, 'jumlah'))
+        if status and count is not None:
+            rows.append(dict(id=f'magma:summary:volcano:{len(rows)}', kind='summary', source='PVMBG / MAGMA',
+                             title=f'Aktivitas gunung api · {status}', description=f'{count:g} gunung api pada kategori ini.'))
+    return rows

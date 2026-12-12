@@ -1,22 +1,26 @@
 window.RT_PAGE = {
   async init() {
-    const map = RT.map.create("map", { zoom: 5 });
+    const toggle = document.getElementById("toggle-live");
+    const map = this.map = RT.map.create("map", { zoom: 5 });
     RT.map.loadBoundary(map);
     const gempaLayer = L.layerGroup().addTo(map);
     const liveLayer = L.layerGroup().addTo(map);
     try {
-      const items = await RT.api.get("/gempa/terbaru?limit=200", { auth: false });
-      items.forEach((g) => RT.map.gempaCircle(gempaLayer, g));
+      const items = await RT.api.get("/gempa/terbaru?limit=100", { auth: false });
+      if (toggle.isConnected) items.forEach((g) => RT.map.gempaCircle(gempaLayer, g));
     } catch (e) {}
-    document.getElementById("toggle-live").addEventListener("change", async (ev) => {
+    if (!toggle.isConnected) return;
+    toggle.addEventListener("change", async (ev) => {
       if (!ev.target.checked) { liveLayer.clearLayers(); return; }
       await this.loadLive(liveLayer);
     });
   },
+  destroy() { this.map?.remove(); },
   async loadLive(layer) {
     const status = document.getElementById("live-status");
     try {
       const data = await RT.api.get("/admin/live");
+      if (!status.isConnected) return;
       if (!data.aktif) {
         layer.clearLayers();
         status.innerHTML = `<span style="color:var(--rt-warning)">${data.pesan}</span>`;

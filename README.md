@@ -25,7 +25,7 @@ dengan deteksi potensi tsunami. Seluruh antarmuka dalam **Bahasa Indonesia**.
 - **Filter Indonesia**: poligon daratan + ZEE (shapely prepared geometry) + filter teks.
 - **Deduplikasi lintas sumber** dengan prioritas & jejak asal.
 - **Klasifikasi level**: biasa / waspada / besar / darurat + potensi tsunami.
-- **Safe routing** (OSRM, fallback garis lurus): saat gempa ke area terbuka dan memilih alternatif rute dengan paparan gedung besar terendah (OSM Overpass); saat tsunami ke shelter/tanah tinggi.
+- **Safe routing** (rute jalan tervalidasi melalui OSRM): saat gempa ke area terbuka dan memilih alternatif rute dengan paparan gedung besar terendah (OSM Overpass); saat tsunami ke shelter/tanah tinggi.
 - **Alert berlapis**: Web Push → email → SMS/WA/Telegram (stub), dedupe & throttle.
 - **Live location** saat BESAR/DARURAT (konsen + TTL + audit + retensi).
 - **Dashboard warga** (mobile-first) & **dashboard admin/petugas** multi-panel.
@@ -104,7 +104,7 @@ python -m app.cli.create_admin --email admin@rutantara.id --nama Administrator
 
 # 7. Jalankan API
 uvicorn app.main:app --reload --port 8000
-# buka: http://localhost:8000            (root)
+# buka: http://localhost:8000            (dashboard)
 #       http://localhost:8000/docs       (Swagger)
 #       http://localhost:8000/app/public/index.html  (frontend)
 ```

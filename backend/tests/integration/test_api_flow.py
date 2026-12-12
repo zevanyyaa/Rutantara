@@ -155,3 +155,63 @@ async def test_rate_limit_auth_disabled_in_test(client):
         "/api/v1/auth/login", json={"email": "tidakada@contoh.id", "password": "x"}
     )
     assert r.status_code in (401, 422)
+
+
+async def test_root_serves_dashboard_and_service_worker(client):
+    root = await client.get("/")
+    assert root.status_code == 200 and "geo-page" in root.text
+    assert (await client.head("/")).status_code == 200
+    worker = await client.get("/sw.js")
+    assert worker.status_code == 200 and "service worker" in worker.text.lower()
+    assert worker.headers["cache-control"] == "no-cache"
+
+
+async def test_checkin_persists_in_history(client):
+    tokens = await _register_and_login(client)
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    result = await client.post("/api/v1/user/checkin", headers=headers, json={"status": "aman"})
+    assert result.status_code == 201, result.text
+    history = await client.get("/api/v1/user/checkin", headers=headers)
+    assert history.json()[0]["id"] == result.json()["id"]
+
+
+async def test_register_webhook_for_existing_client(client, db):
+    await _make_admin(db)
+    tokens = await _login_admin(client, db)
+    headers = {"Authorization": f"Bearer {tokens['access_token']}"}
+    url = "https://example.com/notifications"
+    result = await client.post("/api/v1/integrasi/webhook", headers=headers, json={"url": url})
+    assert result.status_code == 201, result.text
+    hooks = await client.get("/api/v1/integrasi/webhook", headers=headers)
+    assert result.json() in hooks.json()
+
+
+async def test_poll_commits_before_publishing_and_deduplicates(db, monkeypatch):
+    from datetime import UTC, datetime
+
+    from sqlalchemy import select
+
+    from app.core.events import EV_GEMPA_BARU, bus
+    from app.db.session import async_session_factory
+    from app.ingestion.fetchers.bmkg import BMKGFetcher
+    from app.ingestion.normalize import RawEvent
+    from app.models.gempa import Gempa
+    from app.tasks.realtime_poll import poll_bmkg
+
+    event = RawEvent("BMKG", datetime.now(UTC), -6.3, 106.8, 4.8, sumber_event_id="qa")
+    published = []
+
+    async def fetch(_self):
+        return [event]
+
+    async def publish(tipe, data):
+        async with async_session_factory() as session:
+            found = await session.scalar(select(Gempa).where(Gempa.id == data["gempa_id"]))
+            assert found is not None
+            published.append(tipe)
+
+    monkeypatch.setattr(BMKGFetcher, "fetch_realtime", fetch)
+    monkeypatch.setattr(bus, "publish", publish)
+    first = await poll_bmkg()
+    second = await poll_bmkg()
+    assert (first["baru"], second["baru"], published) == (1, 0, [EV_GEMPA_BARU])

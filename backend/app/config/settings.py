@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator, SecretStr, Field
+from pydantic import field_validator, SecretStr, Field, HttpUrl
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Root repositori = dua level di atas folder backend/app/config
@@ -63,6 +63,7 @@ class Settings(BaseSettings):
     smtp_password: str = ""
     smtp_from: str = "noreply@rutantara.id"
     smtp_use_tls: bool = True
+    public_base_url: HttpUrl | None = None
 
     # ---------- Web Push ----------
     vapid_public_key: str = ""
@@ -97,9 +98,9 @@ class Settings(BaseSettings):
 
     # ---------- Realtime ----------
     bmkg_enabled: bool = True
-    bmkg_autogempa_url: str = "https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json"
-    bmkg_terkini_url: str = "https://data.bmkg.go.id/DataMKG/TEWS/gempaterkini.json"
-    bmkg_dirasakan_url: str = "https://data.bmkg.go.id/DataMKG/TEWS/gempadirasakan.json"
+    bmkg_autogempa_url: str = "https://www.bmkg.go.id/publik/gempa"
+    bmkg_terkini_url: str = "https://www.bmkg.go.id/publik/gempa/m5"
+    bmkg_dirasakan_url: str = "https://www.bmkg.go.id/publik/gempa/dirasakan"
     bmkg_poll_seconds: int = 45
     usgs_feed_url: str = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson"
     usgs_feed_poll_seconds: int = 60
@@ -114,6 +115,7 @@ class Settings(BaseSettings):
     magma_app_id: str = ""
     magma_secret_key: SecretStr = SecretStr("")
     magma_bearer_token: SecretStr = SecretStr("")
+    magma_sync_enabled: bool = True
     geohazard_cache_enabled: bool = True
     geohazard_cache_max_mb: int = Field(default=32, ge=1, le=256)
     geohazard_prewarm_enabled: bool = True

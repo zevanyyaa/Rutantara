@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import time
+from asyncio import Lock
 from typing import Any
 
 from app.config.settings import get_settings
@@ -46,21 +47,24 @@ class CacheManager:
     def __init__(self) -> None:
         self._redis: Any = None
         self._memory = InMemoryCache()
-        self._checked = False
+        self._retry_after = 0.0
+        self._connect_lock = Lock()
 
     async def _client(self) -> Any:
-        if self._checked:
-            return self._redis
-        self._checked = True
-        if aioredis is None:
-            return None
-        try:
-            client = aioredis.from_url(_settings.redis_url, decode_responses=True)
-            await client.ping()
+        async with self._connect_lock:
+            if self._redis is not None or aioredis is None or time.monotonic() < self._retry_after:
+                return self._redis
+            client = aioredis.from_url(
+                _settings.redis_url, decode_responses=True, socket_connect_timeout=3
+            )
+            try:
+                await client.ping()
+            except Exception:
+                self._retry_after = time.monotonic() + 15
+                await client.aclose()
+                return None
             self._redis = client
-        except Exception:
-            self._redis = None
-        return self._redis
+            return client
 
     async def get_json(self, key: str) -> Any | None:
         client = await self._client()
@@ -96,6 +100,7 @@ class CacheManager:
     async def close(self) -> None:
         if self._redis is not None:
             await self._redis.aclose()
+            self._redis = None
 
 
 cache = CacheManager()

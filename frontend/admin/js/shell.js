@@ -29,32 +29,40 @@ const ICONS = {
 };
 
 const MENU = [
-  { id: "overview", label: "Overview", page: "overview", eyebrow: "Dashboard" },
-  { id: "peta-live", label: "Peta Live", page: "peta-live", eyebrow: "Monitoring" },
-  { id: "bencana", label: "Bencana", page: "bencana", eyebrow: "Operasi" },
-  { id: "alert", label: "Alert", page: "alert", eyebrow: "Operasi" },
-  { id: "laporan", label: "Laporan warga", page: "laporan", eyebrow: "Operasi" },
-  { id: "arsip", label: "Arsip", page: "arsip", eyebrow: "Data" },
-  { id: "analitik", label: "Analitik", page: "analitik", eyebrow: "Data" },
-  { id: "sumber", label: "Sumber", page: "sumber", eyebrow: "Data" },
-  { id: "simulasi", label: "Simulasi", page: "simulasi", eyebrow: "Latihan" },
+  { id: "overview", label: "Ringkasan", page: "overview" },
+  { id: "laporan", label: "Laporan warga", page: "laporan" },
+  { id: "peta-live", label: "Peta Live", page: "peta-live" },
+  { id: "bencana", label: "Bencana", page: "bencana" },
+  { id: "alert", label: "Peringatan", page: "alert" },
+  { id: "arsip", label: "Arsip", page: "arsip" },
+  { id: "analitik", label: "Analitik", page: "analitik" },
+  { id: "sumber", label: "Sumber", page: "sumber" },
+  { id: "simulasi", label: "Simulasi", page: "simulasi" },
   // Admin saja
-  { id: "pengguna", label: "Pengguna", page: "pengguna", admin: true, eyebrow: "Manajemen" },
-  { id: "instansi", label: "Instansi", page: "instansi", admin: true, eyebrow: "Manajemen" },
-  { id: "titik-aman", label: "Titik Aman", page: "titik-aman", admin: true, eyebrow: "Manajemen" },
-  { id: "zona", label: "Zona", page: "zona", admin: true, eyebrow: "Manajemen" },
-  { id: "integrasi", label: "Integrasi", page: "integrasi", admin: true, eyebrow: "Sistem" },
-  { id: "audit", label: "Audit", page: "audit", admin: true, eyebrow: "Sistem" },
-  { id: "kesehatan-sistem", label: "Kesehatan", page: "kesehatan-sistem", admin: true, eyebrow: "Sistem" },
-  { id: "pengaturan", label: "Pengaturan", page: "pengaturan", admin: true, eyebrow: "Sistem" },
+  { id: "pengguna", label: "Pengguna", page: "pengguna", admin: true },
+  { id: "instansi", label: "Instansi", page: "instansi", admin: true },
+  { id: "titik-aman", label: "Titik Aman", page: "titik-aman", admin: true },
+  { id: "zona", label: "Zona", page: "zona", admin: true },
+  { id: "integrasi", label: "Integrasi", page: "integrasi", admin: true },
+  { id: "audit", label: "Audit", page: "audit", admin: true },
+  { id: "kesehatan-sistem", label: "Kesehatan", page: "kesehatan-sistem", admin: true },
+  { id: "pengaturan", label: "Pengaturan", page: "pengaturan", admin: true },
 ];
 
 const user = RT.store.user;
 const initials = (user?.nama || "A").trim().split(/\s+/).map((s) => s[0]).slice(0, 2).join("").toUpperCase();
 document.getElementById("whoami-avatar").textContent = initials || "A";
-document.getElementById("whoami").innerHTML =
-  `<strong style="font-size:13.5px">${user?.nama || "Admin"}</strong><br><span class="rt-muted" style="font-size:12px">${user?.role || ""}</span>`;
+const identity = document.getElementById("whoami");
+const account = document.createElement("strong");
+account.textContent = user?.nama || "Admin";
+account.title = account.textContent;
+const role = document.createElement("small");
+role.className = "rt-muted";
+role.textContent = user?.role || "";
+identity.replaceChildren(account, role);
+document.querySelector("[data-theme-toggle]").setAttribute("aria-pressed", String(document.documentElement.classList.contains("dark")));
 RT.ui.footer();
+document.getElementById("admin-timezone").innerHTML = RT.ui.tzSelectHTML();
 RT.ui.tzSelector();
 
 // Bangun sidebar dengan grup
@@ -62,7 +70,7 @@ const menuEl = document.getElementById("menu");
 const groups = {};
 MENU.forEach((m) => {
   if (m.admin && user.role !== "admin") return;
-  const g = m.admin ? "Administrasi" : "Operasional";
+  const g = m.admin ? "Administrasi" : (["arsip","analitik","sumber","simulasi"].includes(m.id) ? "Data dan analisis" : "Operasional");
   (groups[g] = groups[g] || []).push(m);
 });
 Object.entries(groups).forEach(([gname, items]) => {
@@ -83,38 +91,95 @@ Object.entries(groups).forEach(([gname, items]) => {
 document.getElementById("logout").addEventListener("click", (e) => { e.preventDefault(); RT.auth.logout(); });
 
 const toggle = document.getElementById("toggle-sidebar");
-if (window.innerWidth <= 800) toggle.style.display = "inline-flex";
-toggle.addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
+const sidebar = document.getElementById("sidebar");
+const backdrop = document.getElementById("sidebar-backdrop");
+const main = document.querySelector(".rt-main");
+const compact = matchMedia("(max-width: 900px)");
+const content = document.getElementById("page-content");
+let navigation = 0;
+let currentPanel;
 
-async function loadPage(id) {
-  const menu = MENU.find((m) => m.id === id) || MENU[0];
-  if (menu.admin && user.role !== "admin") return loadPage("overview");
-  document.querySelectorAll("#menu a.nav-link").forEach((a) => a.classList.toggle("active", a.dataset.id === menu.id));
-  document.getElementById("page-title").textContent = menu.label;
-  document.getElementById("page-eyebrow").textContent = menu.eyebrow || "Rutantara";
-  document.getElementById("sidebar").classList.remove("open");
-  const content = document.getElementById("page-content");
-  content.innerHTML = '<div class="skeleton" style="height:400px"></div>';
+function setMenu(open, restoreFocus = false) {
+  const expanded = compact.matches && open;
+  sidebar.classList.toggle("open", expanded);
+  sidebar.inert = compact.matches && !expanded;
+  backdrop.hidden = !expanded;
+  main.inert = expanded;
+  toggle.setAttribute("aria-expanded", String(expanded));
+  if (expanded) (menuEl.querySelector('[aria-current="page"]') || menuEl.querySelector("a")).focus();
+  if (restoreFocus && compact.matches && !expanded) toggle.focus();
+}
+
+toggle.addEventListener("click", () => setMenu(!sidebar.classList.contains("open")));
+backdrop.addEventListener("click", () => setMenu(false, true));
+sidebar.addEventListener("click", (event) => {
+  if (event.target.closest("a.nav-link") && sidebar.classList.contains("open")) setMenu(false, true);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && sidebar.classList.contains("open")) setMenu(false, true);
+});
+compact.addEventListener("change", () => setMenu(false));
+setMenu(false);
+
+async function loadPage(id, focusTitle = false) {
+  const menu = MENU.find((item) => item.id === id) || MENU[0];
+  if (menu.admin && user.role !== "admin") return loadPage("overview", focusTitle);
+  const request = ++navigation;
+  currentPanel?.destroy?.();
+  currentPanel = null;
+  menuEl.querySelectorAll("a.nav-link").forEach((link) => {
+    const active = link.dataset.id === menu.id;
+    link.classList.toggle("active", active);
+    if (active) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  const title = document.getElementById("page-title");
+  title.textContent = menu.label;
+  if (focusTitle) {
+    title.focus();
+    window.scrollTo(0, 0);
+  }
+  content.setAttribute("aria-busy", "true");
+  content.innerHTML = '<div class="skeleton" style="height:360px"></div>';
   try {
-    const res = await fetch(`/app/admin/pages/${menu.page}.html`);
-    content.innerHTML = await res.text();
-    await loadScript(`/app/admin/js/${menu.page}.js`);
-    if (window.RT_PAGE && window.RT_PAGE.init) window.RT_PAGE.init();
-  } catch (e) {
-    content.innerHTML = `<div class="rt-empty"><div class="rt-empty-icon">${RT.icon.get("alert")}</div>Gagal memuat halaman: ${e.message}</div>`;
+    const res = await fetch("/app/admin/pages/" + menu.page + ".html?v=4.3.1");
+    if (!res.ok) throw new Error("Halaman tidak tersedia.");
+    const html = await res.text();
+    if (request !== navigation) return;
+    content.innerHTML = html;
+    const panel = await loadScript("/app/admin/js/" + menu.page + ".js");
+    if (request !== navigation) return;
+    currentPanel = panel;
+    await panel?.init?.();
+  } catch (error) {
+    if (request === navigation) {
+      const status = document.createElement("p");
+      status.className = "rt-empty";
+      status.setAttribute("role", "alert");
+      status.textContent = "Halaman gagal dimuat. " + error.message;
+      content.replaceChildren(status);
+    }
+  } finally {
+    if (request === navigation) content.removeAttribute("aria-busy");
   }
 }
 
 function loadScript(src) {
   return new Promise((resolve, reject) => {
-    window.RT_PAGE = null;
-    const s = document.createElement("script");
-    s.src = src + "?v=" + Date.now();
-    s.onload = resolve;
-    s.onerror = () => reject(new Error("script gagal: " + src));
-    document.body.appendChild(s);
+    const script = document.createElement("script");
+    script.src = src + "?v=4.3.1";
+    script.onload = () => {
+      const panel = window.RT_PAGE;
+      script.remove();
+      resolve(panel);
+    };
+    script.onerror = () => {
+      script.remove();
+      reject(new Error("Skrip halaman tidak tersedia."));
+    };
+    document.body.appendChild(script);
   });
 }
 
-window.addEventListener("hashchange", () => loadPage(location.hash.replace("#", "") || "overview"));
-loadPage(location.hash.replace("#", "") || "overview");
+window.addEventListener("hashchange", () => loadPage(location.hash.slice(1).split("?")[0] || "overview", true));
+loadPage(location.hash.slice(1).split("?")[0] || "overview");

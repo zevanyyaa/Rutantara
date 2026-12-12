@@ -7,11 +7,8 @@
    HALAMAN SUB (riwayat / keluarga / profil / lapor / rute)
    ============================================================ */
 .page { width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
-/* Halaman keluarga: pakai lebar penuh layar. */
-body.page-full .rt-container,
-body.page-full .page { max-width: none; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
-.page-head .rt-display { font-size: 25px; margin-top: 4px; }
+.page-head .rt-display { font-size: clamp(25px, 3vw, 36px); margin-top: 4px; }
 .page-head-sub { margin: 6px 0 0; font-size: 13.5px; color: var(--rt-muted); max-width: 60ch; }
 .page-grid { display: grid; gap: 20px; align-items: start; }
 .page-grid.two { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
@@ -123,16 +120,10 @@ body.page-full .page { max-width: none; }
 /* Kartu status utama */
 .status-card {
   padding: 22px 24px;
-  border-left: 5px solid var(--level-color, var(--rt-success));
-  transition: border-color .2s ease, box-shadow .2s ease;
 }
 .status-card .rt-stat-big { margin: 8px 0 4px; }
 .status-card .rt-badge { align-self: flex-start; }
-.status-card.status-darurat { box-shadow: 0 8px 28px rgba(180,35,24,.16); }
 
-/* Baris aksi cepat dashboard */
-.quick-actions { display: grid; gap: 10px; }
-.quick-actions .rt-btn { min-height: 52px; }
 
 /* Peta & label lokasi */
 .peta-wrap { position: relative; }
@@ -215,21 +206,84 @@ body.page-full .page { max-width: none; }
 }
 @media (max-width: 640px) {
   .rt-grid { grid-template-columns: 1fr !important; }
-  .quick-actions { grid-template-columns: 1fr 1fr; }
+
   .status-card { padding: 18px; }
   .status-card .rt-stat-big { font-size: 30px; }
   .feed-row .rt-truncate { max-width: 170px; }
   .dash-head .rt-badge, .dash-head .rt-btn { font-size: 12px; }
 }
 
-/* Dark mode: redupkan tile peta OpenStreetMap supaya tidak menyilaukan */
-:root.dark .leaflet-tile-pane {
-  filter: grayscale(1) invert(1) brightness(.82) contrast(.92);
+.dash-map { height: clamp(390px, 44svh, 560px); min-height: 0; flex: 1 0 auto; }
+.dash-menu a { padding-inline: 4px; border-bottom: 1px solid var(--rt-border); border-radius: 0; }
+.dash-menu a:last-child { border-bottom: 0; }
+.dash .rt-card { min-width: 0; }
+.loc-label { overflow-wrap: anywhere; }
+
+@media (min-width: 901px) and (max-width: 1200px) {
+  .dash-grid { grid-template-columns: minmax(0, 1fr) minmax(240px, .62fr); }
 }
-:root.dark .leaflet-container { background: #1f1e1b; }
-:root.dark .leaflet-control-zoom a,
-:root.dark .leaflet-control-attribution {
-  background: var(--rt-surface) !important;
-  color: var(--rt-text) !important;
-  border-color: var(--rt-border) !important;
+@media (max-width: 900px) {
+  .dash-grid, .dash-grid-bottom { gap: 12px; }
+  .dash-map { height: 330px; }
+}
+@media (max-width: 640px) {
+  .dash { padding: 14px; }
+  .dash .rt-card { padding: 14px; }
+  .dash-map { height: clamp(270px, 45svh, 360px); }
+
+  .page .rt-input, #form-lapor .rt-input { font-size: 16px; }
+  .page .form-actions .rt-btn { min-height: 44px; }
+  .tl-item { flex-wrap: wrap; }
+}
+
+.status-card .status-title {
+  color: var(--rt-ink);
+  font-size: clamp(21px, 3.6vw, 30px);
+  font-weight: 680;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.status-card.status-unknown { border-inline-start: 4px solid var(--rt-border-strong); }
+.status-card:not(.status-unknown) { border-inline-start: 4px solid var(--level-color, var(--rt-border-strong)); }
+#status-meta:empty { display: none; }
+.route-origin, .route-search { display: grid; gap: 10px; min-width: 0; }
+.route-search { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; }
+.route-search > button { grid-column: 1 / -1; justify-self: start; }
+#rute-info:empty { display: none; }
+@media (max-width: 420px) {
+  .route-search { grid-template-columns: minmax(0, 1fr); }
+  .route-search > button { justify-self: stretch; }
+}
+
+/* Tindakan warga mendahului peta dalam urutan baca dan tab. */
+.dash, .page { max-width: 1280px; padding-inline: clamp(14px, 3.3vw, 48px); }
+.dash-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
+.dash-head .rt-row { flex-wrap: wrap; gap: 8px; }
+.dash-head .rt-muted { font-size: 13px; overflow-wrap: anywhere; }
+.status-card { gap: 8px; padding: clamp(12px, 2vw, 20px); background: var(--rt-surface); box-shadow: none; }
+.status-card.status-darurat { background: var(--rt-danger-soft); }
+.status-card.status-waspada, .status-card.status-besar { background: var(--rt-warning-soft); }
+.status-card.status-waspada { --level-color: var(--rt-warning); }
+.status-card.status-besar { --level-color: var(--rt-major); }
+.status-card.status-darurat { --level-color: var(--rt-danger); }
+.status-card.status-aman { --level-color: var(--rt-success); }
+.rt-cell-location { min-width: 155px; }
+.dash-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dash-actions #btn-sos { margin-inline-start: auto; }
+.dash-grid { align-items: start; }
+.dash-map-card { height: auto; }
+.dash-map { height: clamp(260px, 42svh, 440px); }
+.dash-menu a { min-height: 42px; }
+.route-page { max-width: 1180px; }
+.route-page .page-head .rt-h1 { font-size: clamp(25px, 3vw, 36px); }
+.route-layout { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 16px; align-items: start; }
+.route-map-card #map { height: clamp(300px, 55svh, 590px); }
+.route-map-card #map:focus-visible { outline-offset: -4px; }
+.route-map-card #map[data-picking="true"] { cursor: crosshair; }
+.route-origin #btn-pin[aria-pressed="true"] { background: var(--rt-primary-soft); color: var(--rt-primary-deep); }
+
+@media (max-width: 760px) {
+  .route-layout { grid-template-columns: minmax(0, 1fr); }
+  .dash-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dash-actions #btn-sos { margin-inline-start: 0; }
 }

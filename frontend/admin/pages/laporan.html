@@ -1,7 +1,16 @@
-<div class="rt-col">
-  <div class="rt-card rt-row">
-    <label>Status <select id="f-status" class="rt-input" style="width:auto"><option value="">Semua</option><option value="baru">Baru</option><option value="terverifikasi">Terverifikasi</option><option value="ditolak">Ditolak</option></select></label>
-    <button class="rt-btn" id="btn-refresh">Muat ulang</button>
+<section class="rt-col" aria-label="Laporan warga">
+  <div class="rt-card admin-filters">
+    <label class="rt-field">
+      <span class="rt-label">Status laporan</span>
+      <select id="f-status" class="rt-input">
+        <option value="">Semua status</option>
+        <option value="baru">Menunggu verifikasi</option>
+        <option value="terverifikasi">Terverifikasi</option>
+        <option value="ditolak">Ditolak</option>
+      </select>
+    </label>
+    <button type="button" class="rt-btn" id="btn-refresh">Muat ulang</button>
   </div>
-  <div id="laporan-list" class="rt-col"></div>
-</div>
+  <p id="laporan-feedback" class="rt-feedback" role="status"></p>
+  <div id="laporan-list" class="rt-col" aria-busy="true"></div>
+</section>

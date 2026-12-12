@@ -22,14 +22,7 @@ let userMarker = null;
 let userPos = null;
 const user = RT.store.user || {};
 
-// ---- greeting ----
-(function () {
-  const h = new Date().getHours();
-  const s = h < 11 ? "Selamat pagi" : h < 15 ? "Selamat siang" : h < 19 ? "Selamat sore" : "Selamat malam";
-  document.getElementById("dash-greeting").textContent = s + " · Dashboard warga";
-  document.getElementById("dash-name").textContent = (user.nama || "Warga").split(" ")[0];
-  if (user.wilayah_tugas) document.getElementById("dash-wilayah").textContent = user.wilayah_tugas;
-})();
+if (user.wilayah_tugas) document.getElementById("dash-wilayah").textContent = user.wilayah_tugas;
 
 function escapeText(v) { return String(v??"").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function levelForMag(m) { return RT.map.levelForMag(m); }
@@ -38,20 +31,19 @@ function setStatus(s) {
   const sb = s.status_bencana || {};
   const level = sb.level || "biasa";
   const card = document.getElementById("status-card");
-  card.className = "rt-card status-card " + (RT.fmt.levelClass[level] || "status-aman");
-  card.style.borderLeft = "5px solid var(--level-color, var(--rt-success))";
+  const active=!!sb.bencana_id;
+  card.className = "rt-card status-card rt-col " + (active ? (RT.fmt.levelClass[level] || "status-unknown") : "status-unknown");
   const badge = document.getElementById("status-level");
-  badge.textContent = RT.fmt.levelLabel[level] || "Belum tersedia";
-  badge.className = "rt-badge" + (level === "biasa" ? "" : " level");
-  if (level !== "biasa") badge.style.setProperty("--level-color", "var(--level-color)");
-  document.getElementById("status-title").textContent = sb.pesan || "Belum tersedia";
-  document.getElementById("status-sub").textContent = sb.judul || "";
-  document.getElementById("status-time").textContent = "Diperbarui " + RT.fmt.waktu(new Date().toISOString());
+  badge.textContent = active ? (RT.fmt.levelLabel[level] || "Pemantauan") : "Pemantauan";
+  badge.className = "rt-badge" + (active && level !== "biasa" ? (" level level-" + level) : " rt-badge-soft-neutral");
+  document.getElementById("status-title").textContent = active ? (sb.judul || "Kejadian tercatat") : "Belum ada bencana aktif tercatat";
+  document.getElementById("status-sub").textContent = active ? (sb.pesan || "") : "Ikuti informasi resmi BMKG, PVMBG, dan petugas setempat.";
+  document.getElementById("status-time").textContent = "Diperiksa " + RT.fmt.waktu(new Date().toISOString());
   const meta = [];
   if (sb.magnitudo != null) meta.push(`<span class="rt-pill">${RT.fmt.mag(sb.magnitudo)}</span>`);
   if (sb.jarak_km != null) meta.push(`<span class="rt-pill">${RT.fmt.jarak(sb.jarak_km)} dari Anda</span>`);
-  if (s.rute) meta.push(`<span class="rt-pill">Rute: ${s.rute.tujuan}</span>`);
-  document.getElementById("status-meta").innerHTML = meta.join("") || '<span class="rt-faint" style="font-size:12px">Belum ada aktivitas yang tercatat di sistem.</span>';
+  if (s.rute) meta.push(`<span class="rt-pill">Rute: ${escapeText(s.rute.tujuan)}</span>`);
+  document.getElementById("status-meta").innerHTML = meta.join("");
   if (level === "darurat" && window.RT.uitriggerDarurat) RT.uitriggerDarurat(sb);
 }
 
@@ -62,7 +54,7 @@ async function loadStatus() {
     if (s.rute) {
       document.getElementById("route-info").innerHTML = `
         <div class="rt-col" style="gap:4px">
-          <strong style="font-size:14px">${s.rute.tujuan}</strong>
+          <strong style="font-size:14px">${escapeText(s.rute.tujuan)}</strong>
           <span class="rt-row" style="gap:6px;flex-wrap:wrap">
             <span class="rt-pill">${RT.fmt.durasi(s.rute.durasi_detik)}</span>
             <span class="rt-pill">${RT.fmt.jarak(s.rute.jarak_m / 1000)}</span>
@@ -70,9 +62,19 @@ async function loadStatus() {
           <a class="rt-btn rt-btn-sm" href="/app/user/rute.html" style="align-self:flex-start;margin-top:4px">Lihat rute lengkap</a>
         </div>`;
     } else {
-      document.getElementById("route-info").textContent = (s.status_bencana?.level === "besar" || s.status_bencana?.level === "darurat") ? "Belum ada jalur lokal yang lolos validasi. Ikuti petugas/rambu evakuasi." : "Belum ada bencana aktif yang tercatat. Cari rute lokal melalui menu Rute Aman.";
+      document.getElementById("route-info").textContent = (s.status_bencana?.level === "besar" || s.status_bencana?.level === "darurat") ? "Belum ada jalur lokal yang lolos validasi. Ikuti petugas/rambu evakuasi." : "Belum ada bencana aktif yang tercatat. Gunakan Cari jalur evakuasi untuk melihat pilihan titik terdaftar.";
     }
-  } catch (e) { document.getElementById("status-level").textContent="Tidak tersedia"; document.getElementById("status-title").textContent="Status terbaru belum dapat diperiksa"; document.getElementById("status-sub").textContent="Ikuti informasi resmi BMKG/PVMBG dan petugas."; document.getElementById("status-meta").replaceChildren(); document.getElementById("status-time").textContent="Koneksi/status gagal"; document.getElementById("route-info").textContent = "Status rute terbaru tidak tersedia."; RT.fmt.toast("Gagal memuat status: " + e.message, "error"); }
+  } catch {
+    document.getElementById("status-card").className="rt-card status-card status-unknown rt-col";
+    const badge=document.getElementById("status-level");
+    badge.className="rt-badge rt-badge-soft-warning";
+    badge.textContent="Sumber tidak tersedia";
+    document.getElementById("status-title").textContent="Status wilayah belum tersedia";
+    document.getElementById("status-sub").textContent="Periksa koneksi atau buka informasi resmi BMKG dan PVMBG.";
+    document.getElementById("status-meta").replaceChildren();
+    document.getElementById("status-time").textContent="Pemeriksaan gagal";
+    document.getElementById("route-info").textContent="Status rute terbaru tidak tersedia.";
+  }
 }
 
 async function loadGempa() {
@@ -87,11 +89,10 @@ async function loadGempa() {
         <thead><tr><th>Waktu</th><th>Magnitudo</th><th>Lokasi</th><th>Wilayah</th><th>Kedalaman</th><th>Sumber</th><th>Catatan</th></tr></thead>
         <tbody>${items.map((g) => {
           const lvl = levelForMag(g.magnitudo);
-          const color = lvl === "darurat" ? "var(--rt-danger)" : lvl === "besar" ? "#c2542a" : lvl === "waspada" ? "var(--rt-warning)" : "var(--rt-success)";
           return `<tr>
             <td class="rt-num" style="white-space:nowrap;color:var(--rt-muted)">${RT.fmt.waktu(g.waktu_utc)}</td>
-            <td><span class="rt-badge" style="background:${color};color:#fff">${RT.fmt.mag(g.magnitudo)}</span> <span style="font-size:11px;color:var(--rt-muted)">${RT.fmt.levelLabel[lvl]}</span></td>
-            <td style="max-width:280px" class="rt-truncate">${g.lokasi || "-"}</td>
+            <td><span class="rt-badge level level-${lvl}">${RT.fmt.mag(g.magnitudo)}</span> <span style="font-size:11px;color:var(--rt-muted)">${RT.fmt.levelLabel[lvl]}</span></td>
+            <td style="max-width:280px" class="rt-cell-location">${escapeText(g.lokasi || "-")}</td>
             <td>${g.wilayah || "-"}</td>
             <td class="rt-num">${g.kedalaman_km != null ? Number(g.kedalaman_km).toFixed(0) + " km" : "-"}</td>
             <td><span class="rt-faint">${g.sumber}</span></td>
@@ -158,7 +159,8 @@ document.getElementById("btn-fit").addEventListener("click", () => {
 // Refresh manual -> lewati cache
 document.getElementById("dash-refresh").addEventListener("click", async () => {
   const btn = document.getElementById("dash-refresh");
-  btn.disabled = true;
+  if (btn.hasAttribute("aria-busy")) return;
+  const finish = RT.ui.pending(btn, {keepFocus:true});
   try {
     await Promise.all([
       loadStatus(),
@@ -167,7 +169,7 @@ document.getElementById("dash-refresh").addEventListener("click", async () => {
     ]);
     RT.fmt.toast("Dashboard dimuat ulang", "sukses");
   } catch (e) { RT.fmt.toast("Gagal: " + e.message, "error"); }
-  finally { btn.disabled = false; }
+  finally { finish(); }
 });
 
 // Realtime notifikasi

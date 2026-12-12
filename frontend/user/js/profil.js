@@ -47,28 +47,36 @@ document.getElementById("btn-lokasi").addEventListener("click", () => {
 
 document.getElementById("form-profil").addEventListener("submit", async (ev) => {
   ev.preventDefault();
+  const feedback = document.getElementById("profil-feedback");
+  const finish = RT.ui.pending(ev.currentTarget.querySelector("button[type=submit]"));
+  RT.ui.feedback(feedback, "Menyimpan…");
   try {
     await RT.api.put("/user/me", {
       nama: document.getElementById("nama").value,
       telepon: document.getElementById("telepon").value,
       alamat: document.getElementById("alamat").value,
-      lat: parseFloat(document.getElementById("lat").value) || null,
-      lon: parseFloat(document.getElementById("lon").value) || null,
+      lat: document.getElementById("lat").value === "" ? null : document.getElementById("lat").valueAsNumber,
+      lon: document.getElementById("lon").value === "" ? null : document.getElementById("lon").valueAsNumber,
     });
-    RT.fmt.toast("Profil tersimpan", "sukses");
+    RT.ui.feedback(feedback, "Profil tersimpan.", "success");
     load();
-  } catch (e) { RT.fmt.toast("Gagal simpan: " + e.message, "error"); }
+  } catch (e) { RT.ui.feedback(feedback, "Profil gagal disimpan. " + e.message, "error"); }
+  finally { finish(); }
 });
 
 document.getElementById("form-kontak").addEventListener("submit", async (ev) => {
   ev.preventDefault();
+  const feedback = document.getElementById("kontak-feedback");
+  const finish = RT.ui.pending(ev.currentTarget.querySelector("button[type=submit]"));
+  RT.ui.feedback(feedback, "Menyimpan…");
   try {
     await RT.api.put("/user/kontak", {
       kontak_darurat_nama: document.getElementById("kdn").value,
       kontak_darurat_telepon: document.getElementById("kdt").value,
     });
-    RT.fmt.toast("Kontak darurat tersimpan", "sukses");
-  } catch (e) { RT.fmt.toast("Gagal: " + e.message, "error"); }
+    RT.ui.feedback(feedback, "Kontak darurat tersimpan.", "success");
+  } catch (e) { RT.ui.feedback(feedback, "Kontak gagal disimpan. " + e.message, "error"); }
+  finally { finish(); }
 });
 
 document.getElementById("btn-push").addEventListener("click", () => RT.alert.enablePush());
@@ -91,7 +99,7 @@ document.getElementById("btn-hapus").addEventListener("click", async () => {
     await RT.api.del("/auth/akun");
     RT.store.clear();
     RT.fmt.toast("Akun dihapus.", "sukses");
-    setTimeout(() => (location.href = "/app/public/index.html"), 1200);
+    setTimeout(() => (location.href = "/"), 1200);
   } catch (e) { RT.fmt.toast("Gagal: " + e.message, "error"); }
 });
 

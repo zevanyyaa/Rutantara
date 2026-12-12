@@ -6,7 +6,6 @@ build-backend = "setuptools.build_meta"
 name = "rutantara"
 version = "3.0.0"
 description = "Rutantara - Platform monitoring gempa bumi khusus Indonesia"
-readme = "../README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
 authors = [{ name = "Rutantara" }]

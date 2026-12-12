@@ -4,14 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lapor Gempa — Rutantara</title>
-  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
-  <link rel="stylesheet" href="/app/shared/css/user.css" media="screen" />
+  <link rel="stylesheet" href="/app/shared/css/user.css?v=4.3.1" media="screen" />
 </head>
 <body>
   <div id="navbar"></div>
   <main class="rt-container rt-col" style="padding:16px;max-width:560px">
-    <form id="form-lapor" class="rt-card rt-col">
+    <form id="form-lapor" aria-describedby="msg" class="rt-card rt-col">
       <h1 class="rt-h1">Saya merasakan gempa</h1>
       <label>Intensitas (MMI)
         <select class="rt-input" id="intensitas">
@@ -24,15 +25,15 @@
       <label>Keterangan <textarea class="rt-input" id="deskripsi" placeholder="Apa yang Anda rasakan?"></textarea></label>
       <button class="rt-btn" type="button" id="btn-lokasi"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg> Pakai lokasi saat ini</button>
       <button class="rt-btn rt-btn-primary" type="submit">Kirim laporan</button>
-      <div id="msg" class="rt-muted"></div>
+      <div id="msg" class="rt-feedback" role="status"></div>
     </form>
   </main>
   <footer class="rt-footer"></footer>
   <script src="/app/shared/js/core/api.js"></script>
-  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/utils/format.js?v=4.3.0"></script>
   <script src="/app/shared/js/ui/icons.js"></script>
-<script src="/app/shared/js/ui/layout.js"></script>
-  <script src="/app/user/js/lapor.js"></script>
+<script src="/app/shared/js/ui/layout.js?v=4.3.0"></script>
+  <script src="/app/user/js/lapor.js?v=4.3.0"></script>
 </body>
 </html>
 

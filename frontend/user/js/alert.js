@@ -5,22 +5,28 @@ RT.alert.enablePush = async function () {
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
     RT.fmt.toast("Perangkat tidak mendukung push", "peringatan"); return;
   }
-  const reg = await navigator.serviceWorker.register("/app/pwa/sw.js");
-  const vapid = window.RT_VAPID_PUBLIC_KEY || "";
-  if (!vapid) { RT.fmt.toast("Kunci VAPID belum diset", "peringatan"); return; }
-  const perm = await Notification.requestPermission();
-  if (perm !== "granted") { RT.fmt.toast("Izin notifikasi ditolak", "peringatan"); return; }
-  const sub = await reg.pushManager.subscribe({
-    userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(vapid),
-  });
-  const j = sub.toJSON();
-  await RT.api.post("/user/push/subscribe", {
-    endpoint: j.endpoint,
-    keys: { p256dh: j.keys.p256dh, auth: j.keys.auth },
-    user_agent: navigator.userAgent,
-  });
-  RT.fmt.toast("Notifikasi push aktif", "sukses");
+  try {
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") { RT.fmt.toast("Izin notifikasi ditolak", "peringatan"); return; }
+    const config = await RT.api.get("/user/push/config", { noCache: true });
+    const vapid = config.vapid_public_key || window.RT_VAPID_PUBLIC_KEY;
+    if (!vapid) { RT.fmt.toast("Kunci VAPID belum diset", "peringatan"); return; }
+    await navigator.serviceWorker.register("/sw.js");
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(vapid),
+    });
+    const j = sub.toJSON();
+    await RT.api.post("/user/push/subscribe", {
+      endpoint: j.endpoint,
+      keys: { p256dh: j.keys.p256dh, auth: j.keys.auth },
+      user_agent: navigator.userAgent,
+    });
+    RT.fmt.toast("Notifikasi push aktif", "sukses");
+  } catch (error) {
+    RT.fmt.toast("Gagal mengaktifkan notifikasi: " + error.message, "error");
+  }
 };
 
 function urlBase64ToUint8Array(base64String) {

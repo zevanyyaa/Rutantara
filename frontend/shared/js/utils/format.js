@@ -96,13 +96,16 @@ F.toast = function (msg, jenis = "info") {
   if (!box) {
     box = document.createElement("div");
     box.id = "rt-toast";
-    box.style.cssText = "position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:10000;display:flex;flex-direction:column;gap:8px;align-items:center";
+    box.className = "rt-toast-stack";
+    box.setAttribute("aria-live", "polite");
+    box.setAttribute("aria-relevant", "additions");
     document.body.appendChild(box);
   }
-  const colors = { info: "#175cd3", sukses: "#067647", error: "#b42318", peringatan: "#b54708" };
+  const states = { info: "info", sukses: "success", error: "error", peringatan: "warning" };
   const t = document.createElement("div");
   t.textContent = msg;
-  t.style.cssText = `background:${colors[jenis] || colors.info};color:#fff;padding:10px 18px;border-radius:10px;box-shadow:0 4px 16px rgba(0,0,0,.2);font-size:14px;max-width:90vw`;
+  t.className = "rt-feedback";
+  t.dataset.state = states[jenis] || "info";
   box.appendChild(t);
   setTimeout(() => t.remove(), 4000);
 };

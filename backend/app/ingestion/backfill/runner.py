@@ -33,12 +33,11 @@ async def run_backfill(
         if resume and progress.is_done(window.label):
             continue
         result = await run_historical_fetch(session, sumber, window.start, window.end)
-        # commit per jendela supaya progres tersimpan
-        await session.commit()
         total_baru += result.baru
         total_diambil += result.diambil
         diproses += 1
-        progress.mark_done(window.label, result.baru, window.end)
+        if not result.errori:
+            progress.mark_done(window.label, result.baru, window.end)
         log.info(
             "backfill_window_done",
             sumber=sumber,

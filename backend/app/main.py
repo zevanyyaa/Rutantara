@@ -5,8 +5,9 @@ from __future__ import annotations
 from contextlib import asynccontextmanager, suppress
 import asyncio
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -15,8 +16,10 @@ from app.api.v1.router import api_router
 from app.api.ws import ws_router
 from app.config.logging_conf import configure_logging, get_logger
 from app.config.settings import get_settings
+from app.core.events import bus
 from app.core.exceptions import register_exception_handlers
 from app.core.middleware import RequestContextMiddleware, SecurityHeadersMiddleware
+from app.db.redis import get_cache
 
 configure_logging()
 log = get_logger(__name__)
@@ -34,7 +37,7 @@ async def lifespan(app: FastAPI):
             await init_models()
         except Exception:  # noqa: BLE001
             log.exception("init_models_gagal")
-    warmer = None
+    jobs = []
     if settings.geohazard_prewarm_enabled:
         from app.api.v1.public.geohazard import service
         async def warm_public_feeds():
@@ -44,14 +47,30 @@ async def lifespan(app: FastAPI):
                 except Exception:
                     log.warning("geohazard_prewarm_failed")
                 await asyncio.sleep(settings.geohazard_prewarm_seconds)
-        warmer = asyncio.create_task(warm_public_feeds())
+        jobs.append(asyncio.create_task(warm_public_feeds()))
+    if settings.magma_sync_enabled:
+        from app.api.v1.public.geohazard import service
+        from app.domain.geohazard.magma_sync import sync_magma
+
+        async def sync_magma_catalog():
+            while True:
+                try:
+                    await sync_magma(service())
+                except Exception:
+                    log.warning("magma_sync_failed")
+                await asyncio.sleep(60)
+
+        jobs.append(asyncio.create_task(sync_magma_catalog()))
+    jobs.append(asyncio.create_task(bus.listen_redis()))
     try:
         yield
     finally:
-        if warmer:
-            warmer.cancel()
+        for task in jobs:
+            task.cancel()
+        for task in jobs:
             with suppress(asyncio.CancelledError):
-                await warmer
+                await task
+        await get_cache().close()
     from app.db.session import dispose_engine
 
     await dispose_engine()
@@ -133,6 +152,8 @@ async def cache_control_middleware(request, call_next):
     return response
 
 
+_frontend = settings.frontend_path
+
 # Routers
 app.include_router(api_router)
 app.include_router(ws_router)
@@ -144,8 +165,11 @@ except Exception:  # noqa: BLE001
     log.exception("broadcaster_install_gagal")
 
 
-@app.get("/", include_in_schema=False)
+@app.api_route("/", methods=["GET", "HEAD"], include_in_schema=False)
 async def root():
+    page = _frontend / "public" / "index.html"
+    if page.is_file():
+        return FileResponse(page, headers={"Cache-Control": "no-cache"})
     return {
         "app": "Rutantara",
         "versi": __version__,
@@ -155,7 +179,14 @@ async def root():
 
 
 # Static frontend (opsional). Di produksi biasanya di-serve Nginx.
-_frontend = settings.frontend_path
+@app.get("/sw.js", include_in_schema=False)
+async def service_worker():
+    worker = _frontend / "pwa" / "sw.js"
+    if not worker.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(worker, media_type="text/javascript", headers={"Cache-Control": "no-cache"})
+
+
 if _frontend.exists():
     try:
         app.mount("/app", StaticFiles(directory=str(_frontend), html=True), name="frontend")

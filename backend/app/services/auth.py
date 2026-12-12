@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
+from urllib.parse import urlencode
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +20,8 @@ from app.core.security import (
     validate_password_strength,
     verify_password,
 )
+from app.domain.alerting.channels.base import AlertMessage, Recipient
+from app.domain.alerting.channels.email import EmailChannel
 from app.models.user import User
 from app.repositories.user import RefreshTokenRepository, UserRepository
 
@@ -34,7 +37,7 @@ class AuthService:
 
     async def register(
         self, email: str, password: str, nama: str, telepon: str | None = None
-    ) -> User:
+    ) -> bool:
         validate_password_strength(password)
         existing = await self.users.get_by_email(email)
         if existing:
@@ -46,10 +49,13 @@ class AuthService:
             role=Role.WARGA.value,
             telepon=telepon,
         )
-        # Buat token verifikasi email (di sini hanya dibuat; pengiriman via channel).
-        await self._issue_email_token(user.id, "verify_email", _s.verify_email_expire_hours * 60)
+        token = await self._issue_email_token(
+            user.id, "verify_email", _s.verify_email_expire_hours * 60
+        )
         await self.session.commit()
-        return user
+        return await self._send_account_email(
+            user, token, "verifikasi.html", "Verifikasi email Rutantara"
+        )
 
     async def login(
         self, email: str, password: str, user_agent: str | None = None
@@ -115,16 +121,30 @@ class AuthService:
         row.used = True
         await self.session.commit()
 
-    async def request_reset(self, email: str) -> str | None:
-        """Kembalikan token reset mentah (untuk dikirim) atau None bila tak ada user."""
+    async def request_reset(self, email: str) -> None:
         user = await self.users.get_by_email(email)
-        if not user:
-            return None  # jangan bocorkan keberadaan email
+        if not user or not user.is_aktif or user.dihapus_pada is not None:
+            return
         raw = await self._issue_email_token(
             user.id, "reset_password", _s.reset_password_expire_minutes
         )
         await self.session.commit()
-        return raw
+        await self._send_account_email(
+            user, raw, "lupa-password.html", "Atur ulang kata sandi Rutantara"
+        )
+
+    async def _send_account_email(self, user: User, token: str, page: str, subject: str) -> bool:
+        channel = EmailChannel()
+        if not channel.is_configured() or _s.public_base_url is None:
+            return False
+        base = str(_s.public_base_url).rstrip("/")
+        link = f"{base}/app/public/{page}#{urlencode({'token': token})}"
+        body = f"Buka tautan berikut untuk melanjutkan.\n\n{link}\n\nAbaikan jika Anda tidak meminta ini."
+        result = await channel.send(
+            Recipient(user_id=user.id, email=user.email),
+            AlertMessage(subjek=subject, judul=subject, isi=body, level=""),
+        )
+        return result.berhasil
 
     async def confirm_reset(self, token: str, password_baru: str) -> None:
         validate_password_strength(password_baru)

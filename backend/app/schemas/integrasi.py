@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, HttpUrl
 
 
 class IntegrasiGempaQuery(BaseModel):
@@ -14,9 +14,9 @@ class IntegrasiGempaQuery(BaseModel):
 
 
 class WebhookIn(BaseModel):
-    url: str
-    event: str = "gempa.baru"
-    secret: str | None = None
+    url: HttpUrl
+    event: str = Field(default="gempa.baru", min_length=1, max_length=64)
+    secret: str | None = Field(default=None, max_length=128)
 
 
 class WebhookOut(BaseModel):

@@ -13,3 +13,9 @@ MAPPING={'items_path':'data.items','fields':{'id':'uuid','title':'judul','time':
 
 def magma_response(name):
     return {'data':{'items':[{'uuid':name+'-1','judul':'UJI: '+name,'waktu':T,'lat':-7.2,'lon':110.3,'mag':5.2 if name=='earthquake' else None,'depth':16 if name=='earthquake' else None,'ringkasan':'Data kontrak sintetis, bukan laporan resmi.','rekomendasi':'Contoh rekomendasi untuk pengujian.','stasiun':'Stasiun uji' if name=='seismic' else '', 'gambar':'https://vsi.esdm.go.id/data/api/public/test-image.png' if name=='seismic' else None,'private_field':'must never leak'}]}}
+
+BMKG_URLS = {
+    "bmkg_autogempa_url": "https://www.bmkg.go.id/publik/gempa",
+    "bmkg_terkini_url": "https://www.bmkg.go.id/publik/gempa/m5",
+    "bmkg_dirasakan_url": "https://www.bmkg.go.id/publik/gempa/dirasakan",
+}

@@ -4,9 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Profil — Rutantara</title>
-  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
-  <link rel="stylesheet" href="/app/shared/css/user.css" media="screen" />
+  <link rel="stylesheet" href="/app/shared/css/user.css?v=4.3.1" media="screen" />
 </head>
 <body>
   <div id="navbar"></div>
@@ -26,11 +27,11 @@
     <div class="page-grid two">
       <!-- KOLOM KIRI -->
       <div class="rt-col" style="min-width:0">
-        <form id="form-profil" class="rt-card rt-col form-section">
+        <form id="form-profil" aria-describedby="profil-feedback" class="rt-card rt-col form-section">
           <h2 class="rt-panel-title">Data pribadi</h2>
           <div class="rt-field">
             <label class="rt-label" for="nama">Nama</label>
-            <input class="rt-input" id="nama" placeholder="Nama lengkap" />
+            <input class="rt-input" id="nama" autocomplete="name" placeholder="Nama lengkap" />
           </div>
           <div class="form-2col">
             <div class="rt-field">
@@ -39,7 +40,7 @@
             </div>
             <div class="rt-field">
               <label class="rt-label" for="telepon">Telepon</label>
-              <input class="rt-input" id="telepon" placeholder="08xx" />
+              <input class="rt-input" id="telepon" type="tel" autocomplete="tel" placeholder="08xx" />
             </div>
           </div>
           <div class="rt-field">
@@ -49,20 +50,21 @@
           <div class="form-2col">
             <div class="rt-field">
               <label class="rt-label" for="lat">Latitude</label>
-              <input class="rt-input" id="lat" placeholder="-6.2" />
+              <input class="rt-input" id="lat" type="number" step="any" min="-90" max="90" inputmode="decimal" placeholder="-6.2" />
             </div>
             <div class="rt-field">
               <label class="rt-label" for="lon">Longitude</label>
-              <input class="rt-input" id="lon" placeholder="106.8" />
+              <input class="rt-input" id="lon" type="number" step="any" min="-180" max="180" inputmode="decimal" placeholder="106.8" />
             </div>
           </div>
+          <p id="profil-feedback" role="status" class="rt-feedback"></p>
           <div class="form-actions">
             <button class="rt-btn" type="button" id="btn-lokasi">Gunakan lokasi saat ini</button>
             <button class="rt-btn rt-btn-primary" type="submit">Simpan profil</button>
           </div>
         </form>
 
-        <form id="form-kontak" class="rt-card rt-col form-section">
+        <form id="form-kontak" aria-describedby="kontak-feedback" class="rt-card rt-col form-section">
           <h2 class="rt-panel-title">Kontak darurat</h2>
           <div class="form-2col">
             <div class="rt-field">
@@ -71,9 +73,10 @@
             </div>
             <div class="rt-field">
               <label class="rt-label" for="kdt">Telepon</label>
-              <input class="rt-input" id="kdt" placeholder="08xx" />
+              <input class="rt-input" id="kdt" type="tel" placeholder="08xx" />
             </div>
           </div>
+          <p id="kontak-feedback" role="status" class="rt-feedback"></p>
           <div class="form-actions">
             <button class="rt-btn rt-btn-primary" type="submit">Simpan kontak</button>
           </div>
@@ -114,10 +117,10 @@
   </main>
   <footer class="rt-footer"></footer>
   <script src="/app/shared/js/core/api.js"></script>
-  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/utils/format.js?v=4.3.0"></script>
   <script src="/app/shared/js/ui/icons.js"></script>
-  <script src="/app/shared/js/ui/layout.js"></script>
+  <script src="/app/shared/js/ui/layout.js?v=4.3.0"></script>
   <script src="/app/user/js/alert.js"></script>
-  <script src="/app/user/js/profil.js"></script>
+  <script src="/app/user/js/profil.js?v=4.3.0"></script>
 </body>
 </html>
