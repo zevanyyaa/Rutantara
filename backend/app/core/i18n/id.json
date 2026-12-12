@@ -1,0 +1,19 @@
+{
+  "app.name": "Rutantara",
+  "status.aman": "Aman",
+  "status.waspada": "Waspada",
+  "status.besar": "Besar",
+  "status.darurat": "Darurat",
+  "level.biasa": "Biasa",
+  "level.waspada": "Waspada",
+  "level.besar": "Besar",
+  "level.darurat": "Darurat",
+  "gempa.baru": "Gempa baru M{mag} di {lokasi}",
+  "alert.subjek": "[Rutantara] {judul}",
+  "rute.aman": "Rute ke titik aman",
+  "rute.fallback": "OSRM tidak tersedia, menampilkan arah garis lurus ke titik aman terdekat.",
+  "tsunami.potensi": "BMKG menyatakan gempa berpotensi tsunami.",
+  "tsunami.estimasi": "Estimasi sistem, bukan peringatan resmi. Ikuti arahan BMKG.",
+  "disclaimer": "Rutantara bukan sistem peringatan resmi. Rujukan resmi: BMKG (bmkg.go.id) dan BNPB.",
+  "error.umum": "Terjadi kesalahan. Silakan coba lagi."
+}

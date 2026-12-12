@@ -1,0 +1,10 @@
+<div class="rt-col">
+  <div class="rt-card rt-col">
+    <h2 class="rt-h2">Editor zona (GeoJSON)</h2>
+    <label>Nama <input id="nama" class="rt-input" /></label>
+    <label>Jenis <select id="jenis" class="rt-input"><option>tsunami</option><option>rawan_gempa</option><option>pesisir</option></select></label>
+    <label>Geometri (GeoJSON) <textarea id="geometri" class="rt-input" rows="5" placeholder='{"type":"Polygon","coordinates":[[[95,5],[96,5],[96,4],[95,4],[95,5]]]}'></textarea></label>
+    <button class="rt-btn rt-btn-primary" id="btn-zona">Simpan zona</button>
+  </div>
+  <div id="zona-list" class="rt-card rt-col"></div>
+</div>

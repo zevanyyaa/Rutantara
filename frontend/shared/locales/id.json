@@ -1,0 +1,18 @@
+{
+  "app.name": "Rutantara",
+  "nav.beranda": "Beranda",
+  "nav.riwayat": "Riwayat",
+  "nav.profil": "Profil",
+  "nav.masuk": "Masuk",
+  "nav.daftar": "Daftar",
+  "status.aman": "Aman",
+  "status.waspada": "Waspada",
+  "status.besar": "Besar",
+  "status.darurat": "Darurat",
+  "rute.aman": "Rute ke titik aman",
+  "bagikan.lokasi": "Bagikan lokasi",
+  "sos": "SOS",
+  "gempa.terbaru": "Gempa terbaru",
+  "arsip": "Arsip gempa",
+  "disclaimer": "Rutantara bukan sistem peringatan resmi. Rujukan resmi: BMKG dan BNPB."
+}

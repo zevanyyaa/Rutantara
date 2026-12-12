@@ -1,0 +1,1 @@
+"""Aturan klasifikasi level bencana."""

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pesisir & Tsunami — Rutantara</title>
+  <link rel="stylesheet" href="/app/shared/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
+  <link rel="stylesheet" href="/app/shared/css/user.css" media="screen" />
+  <script src="/app/shared/vendor/leaflet/leaflet.js"></script>
+</head>
+<body>
+  <div id="navbar"></div>
+  <main class="rt-container rt-col" style="padding:16px;max-width:760px">
+    <section class="rt-card rt-col" id="tsunami-card">
+      <h1 class="rt-h1">Status Pesisir & Tsunami</h1>
+      <div id="pesisir-status" class="rt-col">Memuat…</div>
+    </section>
+    <section class="rt-card rt-col">
+      <h2 class="rt-h2">Evakuasi</h2>
+      <div id="evakuasi" class="rt-col"></div>
+    </section>
+    <div class="rt-card"><div id="map" class="rt-map"></div></div>
+  </main>
+  <footer class="rt-footer"></footer>
+  <script src="/app/shared/js/core/api.js?v=local2"></script>
+  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/map/map.js"></script>
+  <script src="/app/shared/js/ui/icons.js"></script>
+<script src="/app/shared/js/ui/layout.js"></script>
+  <script src="/app/user/js/pesisir.js?v=local2"></script>
+</body>
+</html>
+

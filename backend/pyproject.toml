@@ -1,0 +1,123 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rutantara"
+version = "3.0.0"
+description = "Rutantara - Platform monitoring gempa bumi khusus Indonesia"
+readme = "../README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Rutantara" }]
+
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "httpx>=0.27",
+    "defusedxml>=0.7.1",
+    "pandas>=2.2",
+    "shapely>=2.0",
+    "sqlalchemy>=2.0.30",
+    "alembic>=1.13",
+    "asyncpg>=0.29; sys_platform != 'win32'",
+    "aiosqlite>=0.20",
+    "geoalchemy2>=0.15",
+    "redis>=5.0",
+    "arq>=0.25",
+    "apscheduler>=3.10,<4",
+    "sse-starlette>=2.1",
+    "websockets>=12.0",
+    "python-jose[cryptography]>=3.3",
+    "passlib[argon2]>=1.7.4",
+    "argon2-cffi>=23.1",
+    "pywebpush>=2.0",
+    "slowapi>=0.1.9",
+    "prometheus-client>=0.20",
+    "structlog>=24.1",
+    "pydantic[email]>=2.6",
+    "pydantic-settings>=2.2",
+    "python-multipart>=0.0.9",
+    "python-dotenv>=1.0",
+    "pyproj>=3.6",
+    "rasterio>=1.3; sys_platform != 'win32'",
+    "scipy>=1.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.23",
+    "anyio>=4.2",
+    "locust>=2.20",
+    "ruff>=0.5",
+    "black>=24.4",
+    "bandit>=1.7",
+    "coverage>=7.4",
+]
+
+[project.scripts]
+rutantara = "app.cli.__main__:main"
+
+[tool.setuptools]
+packages = { find = { where = ["."], include = ["app*"] } }
+
+[tool.setuptools.package-data]
+app = ["data/**/*", "core/i18n/*.json"]
+
+# ---------------------------------------------------------------
+# Ruff
+# ---------------------------------------------------------------
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = ["migrations", ".venv", "build", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "C4", "S", "ASYNC"]
+ignore = [
+    "E501",   # panjang baris diatur formatter
+    "S101",   # assert dipakai di test/CLI
+    "B008",   # Depends() sebagai default FastAPI (idiomatik)
+    "S105",   # string konstanta bertipe token/password (bukan rahasia)
+    "S104",   # bind 0.0.0.0 default (diatur env pada produksi)
+    "S110",   # best-effort try/except pass (resiliensi opsional)
+    "C416",   # comprehension sederhana yang lebih jelas
+    "ASYNC109",  # parameter timeout eksplisit
+    "ASYNC110",  # polling loop periodik
+    "ASYNC240",  # operasi path kecil di CLI (non-hot-path)
+    "UP042",  # str-Enum sengaja dipakai untuk serialisasi
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S", "ASYNC"]
+"app/cli/**" = ["T20"]
+"app/**/__init__.py" = ["F401"]
+
+# ---------------------------------------------------------------
+# Black
+# ---------------------------------------------------------------
+[tool.black]
+line-length = 100
+target-version = ["py311"]
+extend-exclude = "migrations"
+
+# ---------------------------------------------------------------
+# Pytest
+# ---------------------------------------------------------------
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]
+markers = [
+    "e2e: skenario end-to-end",
+    "load: uji beban",
+    "network: butuh akses jaringan",
+]
+
+# ---------------------------------------------------------------
+# Bandit
+# ---------------------------------------------------------------
+[tool.bandit]
+exclude_dirs = ["tests", "migrations"]
+skips = ["B101", "B104"]

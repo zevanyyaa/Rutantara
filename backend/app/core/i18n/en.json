@@ -1,0 +1,19 @@
+{
+  "app.name": "Rutantara",
+  "status.aman": "Safe",
+  "status.waspada": "Advisory",
+  "status.besar": "Major",
+  "status.darurat": "Emergency",
+  "level.biasa": "Minor",
+  "level.waspada": "Advisory",
+  "level.besar": "Major",
+  "level.darurat": "Emergency",
+  "gempa.baru": "New M{mag} earthquake in {lokasi}",
+  "alert.subjek": "[Rutantara] {judul}",
+  "rute.aman": "Route to safe point",
+  "rute.fallback": "OSRM unavailable, showing straight-line direction to nearest safe point.",
+  "tsunami.potensi": "BMKG reports potential tsunami.",
+  "tsunami.estimasi": "System estimate, not an official warning. Follow BMKG guidance.",
+  "disclaimer": "Rutantara is not an official warning system. Official references: BMKG and BNPB.",
+  "error.umum": "An error occurred. Please try again."
+}

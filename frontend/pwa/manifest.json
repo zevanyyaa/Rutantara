@@ -1,0 +1,26 @@
+{
+  "name": "Rutantara",
+  "short_name": "Rutantara",
+  "description": "Platform monitoring gempa bumi khusus Indonesia, realtime + arsip historis.",
+  "lang": "id",
+  "start_url": "/app/public/index.html",
+  "scope": "/app/",
+  "display": "standalone",
+  "background_color": "#f6f8fa",
+  "theme_color": "#0c6e5e",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/app/pwa/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/app/pwa/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

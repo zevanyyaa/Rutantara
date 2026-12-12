@@ -1,0 +1,35 @@
+groups:
+  - name: rutantara
+    rules:
+      - alert: SumberDataDown
+        expr: rutantara_source_up == 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Sumber data {{ $labels.sumber }} down"
+          description: "Feed {{ $labels.sumber }} tidak mengirim data selama 5 menit."
+
+      - alert: ApiDown
+        expr: up{job="rutantara-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API Rutantara down"
+
+      - alert: AlertDeliveryGagalTinggi
+        expr: increase(rutantara_alert_delivered_total{status="gagal"}[10m]) > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Banyak alert gagal terkirim"
+
+      - alert: FeedBerhenti
+        expr: time() - increase(rutantara_events_ingested_total[1h]) == 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "Tidak ada event baru dalam 1 jam"

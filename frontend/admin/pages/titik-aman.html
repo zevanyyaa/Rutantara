@@ -1,0 +1,31 @@
+<div class="rt-col">
+  <div class="rt-card rt-col">
+    <h2 class="rt-h2">Cari kandidat lokal dari OpenStreetMap</h2>
+    <p class="rt-muted">Khusus titik yang ditandai OSM sebagai titik kumpul/pusat evakuasi. Periksa dengan BPBD atau pengelola sebelum menyimpan. Tidak otomatis masuk rekomendasi warga.</p>
+    <div class="rt-row" style="flex-wrap:wrap">
+      <label style="flex:1">Latitude <input id="discover-lat" type="number" step="any" min="-90" max="90" class="rt-input" /></label>
+      <label style="flex:1">Longitude <input id="discover-lon" type="number" step="any" min="-180" max="180" class="rt-input" /></label>
+      <label style="flex:1">Radius <select id="discover-radius" class="rt-input"><option value="1000">1 km</option><option value="2000" selected>2 km</option><option value="5000">5 km</option></select></label>
+    </div>
+    <div class="rt-row"><button type="button" id="discover-gps" class="rt-btn">Gunakan GPS</button><button type="button" id="discover-btn" class="rt-btn rt-btn-primary">Cari kandidat</button></div>
+    <div id="discover-result" class="rt-col" aria-live="polite"></div>
+  </div>
+  <form id="form-titik" class="rt-card rt-col">
+    <h2 class="rt-h2">Tambah titik aman</h2>
+    <label>Nama <input id="nama" class="rt-input" required /></label>
+    <div class="rt-row">
+      <label style="flex:1">Jenis <select id="jenis" class="rt-input"><option>shelter</option><option>titik_kumpul</option><option>tanah_tinggi</option><option>rumah_sakit</option><option>tempat_ibadah</option><option>lainnya</option></select></label>
+      <label style="flex:1">Kapasitas <input type="number" id="kapasitas" class="rt-input" /></label>
+    </div>
+    <div class="rt-row">
+      <label style="flex:1">Lat <input id="lat" class="rt-input" required /></label>
+      <label style="flex:1">Lon <input id="lon" class="rt-input" required /></label>
+      <label style="flex:1">Elevasi m <input id="elevasi" class="rt-input" /></label>
+    </div>
+    <label>Alamat <input id="alamat" class="rt-input" /></label>
+    <label>Wilayah/kota <input id="wilayah" class="rt-input" /></label>
+    <label><input type="checkbox" id="review-confirm" required /> Saya sudah memeriksa koordinat dan kelayakan titik evakuasi dengan sumber setempat.</label>
+    <button class="rt-btn rt-btn-primary" type="submit">Simpan titik yang ditinjau</button>
+  </form>
+  <div id="titik-list" class="rt-card rt-col"></div>
+</div>

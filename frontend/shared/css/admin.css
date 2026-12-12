@@ -1,0 +1,13 @@
+/* Gaya khusus dashboard admin — melengkapi app.build.css. */
+#page-content { min-height: 60vh; }
+.rt-sidebar nav .nav-link .ico { display: inline-flex; }
+
+/* Peta live admin mengikuti tema gelap */
+:root.dark .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(.82) contrast(.92);
+}
+:root.dark .leaflet-control-attribution,
+:root.dark .leaflet-control-zoom a {
+  background: var(--rt-surface) !important;
+  color: var(--rt-text) !important;
+}

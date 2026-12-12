@@ -1,0 +1,1 @@
+"""Endpoint integrasi (API key)."""

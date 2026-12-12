@@ -1,0 +1,19 @@
+name: Deploy Staging
+
+on:
+  push:
+    branches: [develop]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build & push image
+        run: |
+          echo "Build image staging (placeholder)"
+          # docker build -f infra/docker/api.Dockerfile -t registry.example.com/rutantara/api:staging .
+      - name: Apply k8s staging
+        run: |
+          echo "kubectl apply -k infra/k8s/overlays/staging"

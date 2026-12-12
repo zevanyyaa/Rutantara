@@ -1,0 +1,98 @@
+// Profil: data pribadi, kontak darurat, konsen & privasi.
+RT.ui.initTheme();
+if (!RT.auth.require()) throw new Error("auth");
+document.getElementById("navbar").innerHTML = RT.ui.navbar([
+  { href: "/app/user/index.html", label: "Beranda" },
+  { href: "/app/user/riwayat.html", label: "Riwayat" },
+  { href: "/app/user/keluarga.html", label: "Keluarga" },
+  { href: "/app/user/profil.html", label: "Profil" },
+]);
+RT.ui.footer();
+RT.ui.tzSelector();
+
+async function load() {
+  try {
+    const u = await RT.api.get("/user/me");
+    RT.store.user = u;
+    document.getElementById("nama").value = u.nama || "";
+    document.getElementById("email").value = u.email || "";
+    document.getElementById("telepon").value = u.telepon || "";
+    document.getElementById("alamat").value = u.alamat || "";
+    document.getElementById("lat").value = u.lat ?? "";
+    document.getElementById("lon").value = u.lon ?? "";
+    document.getElementById("kdn").value = u.kontak_darurat_nama || "";
+    document.getElementById("kdt").value = u.kontak_darurat_telepon || "";
+
+    document.getElementById("st-role").textContent = u.role || "-";
+    document.getElementById("st-pesisir").textContent = u.is_pesisir ? "Pesisir" : "Daratan";
+
+    const konsen = await RT.api.get("/user/konsen");
+    const map = Object.fromEntries(konsen.map((k) => [k.jenis, k.disetujui]));
+    document.getElementById("k-lokasi").checked = !!map.lokasi;
+    document.getElementById("k-lokasi-b").checked = !!map.lokasi_bencana;
+    document.getElementById("k-push").checked = !!map.alert_push;
+  } catch (e) { RT.fmt.toast(e.message, "error"); }
+}
+
+document.getElementById("btn-lokasi").addEventListener("click", () => {
+  navigator.geolocation.getCurrentPosition(
+    (p) => {
+      document.getElementById("lat").value = p.coords.latitude;
+      document.getElementById("lon").value = p.coords.longitude;
+      RT.fmt.toast("Koordinat terisi", "sukses");
+    },
+    (e) => RT.fmt.toast("Gagal lokasi: " + e.message, "error")
+  );
+});
+
+document.getElementById("form-profil").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    await RT.api.put("/user/me", {
+      nama: document.getElementById("nama").value,
+      telepon: document.getElementById("telepon").value,
+      alamat: document.getElementById("alamat").value,
+      lat: parseFloat(document.getElementById("lat").value) || null,
+      lon: parseFloat(document.getElementById("lon").value) || null,
+    });
+    RT.fmt.toast("Profil tersimpan", "sukses");
+    load();
+  } catch (e) { RT.fmt.toast("Gagal simpan: " + e.message, "error"); }
+});
+
+document.getElementById("form-kontak").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  try {
+    await RT.api.put("/user/kontak", {
+      kontak_darurat_nama: document.getElementById("kdn").value,
+      kontak_darurat_telepon: document.getElementById("kdt").value,
+    });
+    RT.fmt.toast("Kontak darurat tersimpan", "sukses");
+  } catch (e) { RT.fmt.toast("Gagal: " + e.message, "error"); }
+});
+
+document.getElementById("btn-push").addEventListener("click", () => RT.alert.enablePush());
+
+document.getElementById("btn-simpan-konsen").addEventListener("click", async () => {
+  try {
+    const items = [
+      ["lokasi", "k-lokasi"], ["lokasi_bencana", "k-lokasi-b"], ["alert_push", "k-push"],
+    ];
+    for (const [jenis, id] of items) {
+      await RT.api.post("/user/konsen", { jenis, disetujui: document.getElementById(id).checked });
+    }
+    RT.fmt.toast("Konsen tersimpan", "sukses");
+  } catch (e) { RT.fmt.toast("Gagal: " + e.message, "error"); }
+});
+
+document.getElementById("btn-hapus").addEventListener("click", async () => {
+  if (!confirm("Hapus akun secara permanen? Tindakan ini tidak bisa dibatalkan.")) return;
+  try {
+    await RT.api.del("/auth/akun");
+    RT.store.clear();
+    RT.fmt.toast("Akun dihapus.", "sukses");
+    setTimeout(() => (location.href = "/app/public/index.html"), 1200);
+  } catch (e) { RT.fmt.toast("Gagal: " + e.message, "error"); }
+});
+
+load();

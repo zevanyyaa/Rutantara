@@ -1,0 +1,18 @@
+name: Deploy Production
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build & push image
+        run: echo "docker build -t registry.example.com/rutantara/api:${{ github.ref_name }} ..."
+      - name: Apply k8s prod
+        run: echo "kubectl apply -k infra/k8s/overlays/prod"
+      - name: Run migrations
+        run: echo "kubectl exec ... alembic upgrade head"

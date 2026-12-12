@@ -1,0 +1,19 @@
+<div class="rt-col">
+  <form id="form-sim" class="rt-card rt-col">
+    <h2 class="rt-h2">Simulasi latihan bencana</h2>
+    <label>Skenario
+      <select id="skenario" class="rt-input">
+        <option value="gempa_m7">Gempa M7 Palu</option>
+        <option value="tsunami">Tsunami Mentawai (M8)</option>
+        <option value="gempa_kecil">Gempa kecil Jakarta</option>
+      </select>
+    </label>
+    <div class="rt-row">
+      <label style="flex:1">Magnitudo <input type="number" step="0.1" id="magnitudo" class="rt-input" /></label>
+      <label style="flex:1">Kedalaman km <input type="number" id="kedalaman" class="rt-input" value="10" /></label>
+    </div>
+    <label class="rt-row"><input type="checkbox" id="tsunami" /> Paksa potensi tsunami</label>
+    <button class="rt-btn rt-btn-danger" type="submit">Jalankan simulasi</button>
+    <div id="hasil-sim" class="rt-muted"></div>
+  </form>
+</div>

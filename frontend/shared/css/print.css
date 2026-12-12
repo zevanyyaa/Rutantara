@@ -1,0 +1,6 @@
+@media print {
+  .rt-sidebar, #toggle-sidebar, .rt-navbar, footer { display: none !important; }
+  .rt-main { padding: 0; }
+  .rt-card { box-shadow: none; border: 1px solid #ccc; page-break-inside: avoid; }
+  body { background: #fff; color: #000; }
+}

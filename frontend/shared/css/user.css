@@ -1,0 +1,235 @@
+/* ============================================================
+   RUTANTARA — Gaya khusus portal warga (mobile-first)
+   Melengkapi app.build.css dengan komponen dashboard warga.
+   ============================================================ */
+
+/* ============================================================
+   HALAMAN SUB (riwayat / keluarga / profil / lapor / rute)
+   ============================================================ */
+.page { width: 100%; max-width: 1180px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+/* Halaman keluarga: pakai lebar penuh layar. */
+body.page-full .rt-container,
+body.page-full .page { max-width: none; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.page-head .rt-display { font-size: 25px; margin-top: 4px; }
+.page-head-sub { margin: 6px 0 0; font-size: 13.5px; color: var(--rt-muted); max-width: 60ch; }
+.page-grid { display: grid; gap: 20px; align-items: start; }
+.page-grid.two { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+/* Buat kartu dalam satu baris sejajar tingginya. */
+.page-grid.two.sejajar { align-items: stretch; }
+.page-grid.two.sejajar > .rt-card { height: 100%; }
+/* Isi kartu berbagi lokasi sampai penuh: aksi menempel di bawah. */
+.share-panel { justify-content: flex-start; }
+.share-panel .form-actions { margin-top: auto; }
+/* Kartu gabung: form mengisi kartu dan tombol menempel di bawah. */
+.join-panel form { flex: 1 1 auto; }
+.join-panel form .rt-btn { margin-top: auto; }
+.join-tips {
+  padding: 13px 14px;
+  border-radius: 12px;
+  background: var(--rt-surface-warm);
+  border: 1px solid var(--rt-border);
+  color: var(--rt-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.join-tips b { display: block; color: var(--rt-ink); font-size: 12px; margin-bottom: 6px; }
+.join-tips ol { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+
+/* Stat ringkas di header halaman */
+.mini-stats { display: flex; gap: 10px; flex-wrap: wrap; }
+.mini-stat {
+  display: flex; flex-direction: column; gap: 2px;
+  background: var(--rt-surface); border: 1px solid var(--rt-border);
+  border-radius: var(--rt-radius-sm); padding: 10px 16px; min-width: 96px;
+}
+.mini-stat b { font-family: var(--rt-serif); font-size: 21px; line-height: 1.1; }
+.mini-stat span { font-size: 11.5px; color: var(--rt-faint); }
+
+/* Form */
+.form-section { display: flex; flex-direction: column; gap: 14px; }
+.form-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* Checkbox & switch */
+.check-row {
+  display: flex; align-items: flex-start; gap: 11px;
+  padding: 12px 14px; border: 1px solid var(--rt-border); border-radius: var(--rt-radius-sm);
+  background: var(--rt-surface); cursor: pointer; transition: background .14s ease, border-color .14s ease;
+}
+.check-row:hover { background: var(--rt-bg-alt); }
+.check-row input[type="checkbox"] { width: 17px; height: 17px; margin-top: 2px; accent-color: var(--rt-primary); cursor: pointer; }
+.check-row .ct { display: flex; flex-direction: column; gap: 2px; }
+.check-row .ct b { font-size: 13.5px; }
+.check-row .ct small { color: var(--rt-muted); font-size: 12px; }
+
+/* Timeline riwayat */
+.timeline { display: flex; flex-direction: column; }
+.tl-item { display: flex; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--rt-border); }
+.tl-item:last-child { border-bottom: none; }
+.tl-dot { width: 10px; height: 10px; border-radius: 50%; margin-top: 6px; flex-shrink: 0; background: var(--rt-primary); box-shadow: 0 0 0 3px var(--rt-primary-soft); }
+.tl-item .tl-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.tl-item .tl-side { text-align: right; flex-shrink: 0; }
+
+/* Danger zone */
+.danger-zone { border-color: var(--rt-danger-soft); }
+.danger-zone .rt-panel-title { color: var(--rt-danger); }
+
+@media (max-width: 900px) {
+  .page { padding: 14px; gap: 14px; }
+  .page-grid.two { grid-template-columns: 1fr; }
+  .form-2col { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .mini-stats { width: 100%; }
+  .mini-stat { flex: 1; }
+}
+
+/* ============================================================
+   DASHBOARD USER — layout penuh
+   ============================================================ */
+.dash {
+  width: 100%; max-width: 1680px; margin: 0 auto;
+  padding: 24px; display: flex; flex-direction: column; gap: 20px;
+}
+.dash-head { margin-bottom: 2px; }
+
+.dash-grid {
+  display: grid; gap: 20px; align-items: stretch;
+  grid-template-columns: minmax(0, 1.9fr) minmax(280px, .8fr);
+}
+.dash-grid-bottom {
+  display: grid; gap: 20px; align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+/* Kartu peta ikut merentang setinggi kolom kanan (Titik aman terdekat) */
+.dash-map-card { height: 100%; }
+.dash-map { flex: 1 1 auto; min-height: 660px; height: 100%; }
+
+/* Tabel gempa terbaru — penuh & rapi */
+.gempa-table-wrap { max-height: 460px; overflow: auto; border: 1px solid var(--rt-border); border-radius: var(--rt-radius-sm); }
+.gempa-table-wrap .rt-table th { position: sticky; top: 0; background: var(--rt-bg-alt); z-index: 1; }
+
+/* Menu samping */
+.dash-menu { display: flex; flex-direction: column; gap: 2px; }
+.dash-menu a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 9px; font-size: 13.5px;
+  color: var(--rt-ink-soft); font-weight: 500;
+}
+.dash-menu a:hover { background: var(--rt-bg-alt); text-decoration: none; color: var(--rt-ink); }
+.dash-menu a span { color: var(--rt-primary-strong); font-weight: 700; }
+
+/* Kartu status utama */
+.status-card {
+  padding: 22px 24px;
+  border-left: 5px solid var(--level-color, var(--rt-success));
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.status-card .rt-stat-big { margin: 8px 0 4px; }
+.status-card .rt-badge { align-self: flex-start; }
+.status-card.status-darurat { box-shadow: 0 8px 28px rgba(180,35,24,.16); }
+
+/* Baris aksi cepat dashboard */
+.quick-actions { display: grid; gap: 10px; }
+.quick-actions .rt-btn { min-height: 52px; }
+
+/* Peta & label lokasi */
+.peta-wrap { position: relative; }
+.loc-label {
+  font-size: 12px; color: var(--rt-muted);
+  display: inline-flex; align-items: center; gap: 6px;
+}
+
+/* Daftar gempa / riwayat */
+.feed-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 11px 0; border-bottom: 1px solid var(--rt-border);
+}
+.feed-row:last-child { border-bottom: none; }
+.feed-row .rt-col { gap: 3px; min-width: 0; }
+.feed-row .rt-truncate { max-width: 240px; }
+
+/* Kartu statistik kecil di halaman pesisir */
+.metric {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 14px 16px; border-radius: var(--rt-radius-sm);
+  background: var(--rt-bg-alt); border: 1px solid var(--rt-border);
+}
+.metric .rt-kpi { font-size: 26px; }
+.metric-meta { font-size: 12px; color: var(--rt-faint); }
+
+/* Form profile / lapor */
+.form-grid { display: grid; gap: 14px; }
+.form-grid .rt-row > .rt-field { min-width: 0; }
+
+/* Check-in keluarga */
+.checkin-badge { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Family control — workspace & daftar anggota */
+.ws-code { font-family: "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .12em; }
+.member-row {
+  display: flex; align-items: flex-start; gap: 13px;
+  padding: 13px 0; border-bottom: 1px solid var(--rt-border);
+}
+.member-row:last-child { border-bottom: none; }
+.member-avatar {
+  flex-shrink: 0; width: 38px; height: 38px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--rt-primary-soft); color: var(--rt-primary-strong);
+  font-family: var(--rt-serif); font-weight: 700; font-size: 16px;
+}
+.member-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.member-main b { font-size: 14px; }
+.member-actions { flex-shrink: 0; display: flex; gap: 6px; }
+.status-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 9px; border-radius: 999px;
+  font-size: 11.5px; font-weight: 600; line-height: 1.6;
+  white-space: nowrap;
+}
+.status-chip.aman { background: var(--rt-success-soft); color: var(--rt-success); }
+.status-chip.bahaya { background: var(--rt-danger-soft); color: var(--rt-danger); }
+.status-chip.waspada { background: var(--rt-warning-soft); color: var(--rt-warning); }
+.status-chip.netral { background: var(--rt-bg-alt); color: var(--rt-muted); }
+@media (max-width: 520px) {
+  .member-row { flex-wrap: wrap; }
+  .member-actions { width: 100%; justify-content: flex-end; }
+}
+
+/* Mode darurat fullscreen — teks lebih tegas */
+.darurat-fullscreen h2 { color: var(--rt-danger); }
+.darurat-fullscreen ul { line-height: 1.8; }
+
+/* Responsif */
+@media (max-width: 1200px) {
+  .dash-grid { grid-template-columns: 1fr; }
+  .dash-grid-bottom { grid-template-columns: 1fr 1fr; }
+  .dash-map { min-height: 560px; height: 560px; }
+}
+@media (max-width: 800px) {
+  .dash { padding: 14px; gap: 14px; }
+  .dash-grid-bottom { grid-template-columns: 1fr; }
+  .dash-map { min-height: 440px; height: 440px; }
+  .gempa-table-wrap { max-height: 380px; }
+}
+@media (max-width: 640px) {
+  .rt-grid { grid-template-columns: 1fr !important; }
+  .quick-actions { grid-template-columns: 1fr 1fr; }
+  .status-card { padding: 18px; }
+  .status-card .rt-stat-big { font-size: 30px; }
+  .feed-row .rt-truncate { max-width: 170px; }
+  .dash-head .rt-badge, .dash-head .rt-btn { font-size: 12px; }
+}
+
+/* Dark mode: redupkan tile peta OpenStreetMap supaya tidak menyilaukan */
+:root.dark .leaflet-tile-pane {
+  filter: grayscale(1) invert(1) brightness(.82) contrast(.92);
+}
+:root.dark .leaflet-container { background: #1f1e1b; }
+:root.dark .leaflet-control-zoom a,
+:root.dark .leaflet-control-attribution {
+  background: var(--rt-surface) !important;
+  color: var(--rt-text) !important;
+  border-color: var(--rt-border) !important;
+}

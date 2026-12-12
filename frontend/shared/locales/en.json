@@ -1,0 +1,18 @@
+{
+  "app.name": "Rutantara",
+  "nav.beranda": "Home",
+  "nav.riwayat": "History",
+  "nav.profil": "Profile",
+  "nav.masuk": "Log in",
+  "nav.daftar": "Sign up",
+  "status.aman": "Safe",
+  "status.waspada": "Advisory",
+  "status.besar": "Major",
+  "status.darurat": "Emergency",
+  "rute.aman": "Route to safe point",
+  "bagikan.lokasi": "Share location",
+  "sos": "SOS",
+  "gempa.terbaru": "Latest earthquakes",
+  "arsip": "Earthquake archive",
+  "disclaimer": "Rutantara is not an official warning system. Official: BMKG and BNPB."
+}

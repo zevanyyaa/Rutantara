@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Riwayat — Rutantara</title>
+  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
+  <link rel="stylesheet" href="/app/shared/css/user.css" media="screen" />
+</head>
+<body>
+  <div id="navbar"></div>
+  <main class="page">
+    <header class="page-head">
+      <div>
+        <div class="rt-eyebrow">Aktivitas Anda</div>
+        <h1 class="rt-display">Riwayat</h1>
+        <p class="page-head-sub">Semua laporan gempa yang Anda kirim dan check-in keluarga.</p>
+      </div>
+      <div class="mini-stats">
+        <div class="mini-stat"><b id="st-lapor">-</b><span>Laporan</span></div>
+        <div class="mini-stat"><b id="st-checkin">-</b><span>Check-in</span></div>
+        <div class="mini-stat"><b id="st-terakhir">-</b><span>Terakhir</span></div>
+      </div>
+    </header>
+
+    <div class="page-grid two">
+      <section class="rt-card rt-col">
+        <div class="rt-row" style="justify-content:space-between">
+          <h2 class="rt-panel-title">Laporan Anda</h2>
+          <a class="rt-btn rt-btn-sm" href="/app/user/lapor.html">Lapor gempa</a>
+        </div>
+        <div id="riwayat" class="timeline"></div>
+      </section>
+
+      <section class="rt-card rt-col">
+        <div class="rt-row" style="justify-content:space-between">
+          <h2 class="rt-panel-title">Check-in keluarga</h2>
+          <a class="rt-btn rt-btn-sm" href="/app/user/keluarga.html">Check-in</a>
+        </div>
+        <div id="checkin" class="timeline"></div>
+      </section>
+    </div>
+  </main>
+  <footer class="rt-footer"></footer>
+  <script src="/app/shared/js/core/api.js"></script>
+  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/ui/icons.js"></script>
+  <script src="/app/shared/js/ui/layout.js"></script>
+  <script src="/app/user/js/riwayat.js"></script>
+</body>
+</html>

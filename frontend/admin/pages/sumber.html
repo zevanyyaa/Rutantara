@@ -1,0 +1,21 @@
+<div class="rt-col">
+  <div class="rt-card rt-col">
+    <h2 class="rt-h2">Status sumber</h2>
+    <div id="sumber-status"></div>
+  </div>
+  <form class="rt-card rt-col" id="form-backfill">
+    <h2 class="rt-h2">Trigger backfill</h2>
+    <label>Mulai <input type="date" id="start" class="rt-input" required /></label>
+    <label>Selesai <input type="date" id="end" class="rt-input" /></label>
+    <label>Sumber
+      <select id="sumber" class="rt-input" multiple>
+        <option selected>USGS</option><option selected>EMSC</option><option>ISC</option>
+      </select>
+    </label>
+    <button class="rt-btn rt-btn-primary" type="submit">Jalankan backfill</button>
+  </form>
+  <div class="rt-card rt-col">
+    <h2 class="rt-h2">Error terakhir</h2>
+    <div id="sumber-error"></div>
+  </div>
+</div>

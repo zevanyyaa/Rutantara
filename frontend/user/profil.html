@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profil — Rutantara</title>
+  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
+  <link rel="stylesheet" href="/app/shared/css/user.css" media="screen" />
+</head>
+<body>
+  <div id="navbar"></div>
+  <main class="page">
+    <header class="page-head">
+      <div>
+        <div class="rt-eyebrow">Akun Anda</div>
+        <h1 class="rt-display">Profil &amp; privasi</h1>
+        <p class="page-head-sub">Kelola data pribadi, kontak darurat, dan persetujuan penggunaan lokasi.</p>
+      </div>
+      <div class="mini-stats">
+        <div class="mini-stat"><b id="st-role">-</b><span>Peran</span></div>
+        <div class="mini-stat"><b id="st-pesisir">-</b><span>Zona</span></div>
+      </div>
+    </header>
+
+    <div class="page-grid two">
+      <!-- KOLOM KIRI -->
+      <div class="rt-col" style="min-width:0">
+        <form id="form-profil" class="rt-card rt-col form-section">
+          <h2 class="rt-panel-title">Data pribadi</h2>
+          <div class="rt-field">
+            <label class="rt-label" for="nama">Nama</label>
+            <input class="rt-input" id="nama" placeholder="Nama lengkap" />
+          </div>
+          <div class="form-2col">
+            <div class="rt-field">
+              <label class="rt-label" for="email">Email</label>
+              <input class="rt-input" id="email" disabled />
+            </div>
+            <div class="rt-field">
+              <label class="rt-label" for="telepon">Telepon</label>
+              <input class="rt-input" id="telepon" placeholder="08xx" />
+            </div>
+          </div>
+          <div class="rt-field">
+            <label class="rt-label" for="alamat">Alamat</label>
+            <textarea class="rt-input" id="alamat" rows="2" placeholder="Alamat tempat tinggal"></textarea>
+          </div>
+          <div class="form-2col">
+            <div class="rt-field">
+              <label class="rt-label" for="lat">Latitude</label>
+              <input class="rt-input" id="lat" placeholder="-6.2" />
+            </div>
+            <div class="rt-field">
+              <label class="rt-label" for="lon">Longitude</label>
+              <input class="rt-input" id="lon" placeholder="106.8" />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="rt-btn" type="button" id="btn-lokasi">Gunakan lokasi saat ini</button>
+            <button class="rt-btn rt-btn-primary" type="submit">Simpan profil</button>
+          </div>
+        </form>
+
+        <form id="form-kontak" class="rt-card rt-col form-section">
+          <h2 class="rt-panel-title">Kontak darurat</h2>
+          <div class="form-2col">
+            <div class="rt-field">
+              <label class="rt-label" for="kdn">Nama</label>
+              <input class="rt-input" id="kdn" placeholder="Nama keluarga/teman" />
+            </div>
+            <div class="rt-field">
+              <label class="rt-label" for="kdt">Telepon</label>
+              <input class="rt-input" id="kdt" placeholder="08xx" />
+            </div>
+          </div>
+          <div class="form-actions">
+            <button class="rt-btn rt-btn-primary" type="submit">Simpan kontak</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- KOLOM KANAN -->
+      <div class="rt-col" style="min-width:0">
+        <section class="rt-card rt-col form-section">
+          <h2 class="rt-panel-title">Konsen &amp; privasi</h2>
+          <label class="check-row">
+            <input type="checkbox" id="k-lokasi" />
+            <span class="ct"><b>Lokasi</b><small>Dipakai untuk hitung jarak gempa &amp; titik aman.</small></span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="k-lokasi-b" />
+            <span class="ct"><b>Bagikan lokasi saat bencana</b><small>Hanya aktif saat level BESAR/DARURAT, lalu dihapus otomatis.</small></span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="k-push" />
+            <span class="ct"><b>Notifikasi push</b><small>Peringatan gempa &amp; tsunami ke perangkat ini.</small></span>
+          </label>
+          <div class="form-actions">
+            <button class="rt-btn" id="btn-push">Aktifkan push</button>
+            <button class="rt-btn rt-btn-primary" id="btn-simpan-konsen">Simpan konsen</button>
+          </div>
+        </section>
+
+        <section class="rt-card rt-col form-section danger-zone" style="border:1px solid var(--rt-danger-soft)">
+          <h2 class="rt-panel-title">Hapus akun</h2>
+          <p class="rt-muted" style="font-size:13px;margin:0">
+            Akun dan data pribadi Anda akan dihapus permanen sesuai hak Anda (UU PDP).
+          </p>
+          <button class="rt-btn rt-btn-danger" id="btn-hapus">Hapus akun saya</button>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="rt-footer"></footer>
+  <script src="/app/shared/js/core/api.js"></script>
+  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/ui/icons.js"></script>
+  <script src="/app/shared/js/ui/layout.js"></script>
+  <script src="/app/user/js/alert.js"></script>
+  <script src="/app/user/js/profil.js"></script>
+</body>
+</html>

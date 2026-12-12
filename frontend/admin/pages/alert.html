@@ -1,0 +1,28 @@
+<div class="rt-col">
+  <form id="form-alert" class="rt-card rt-col">
+    <h2 class="rt-h2">Composer alert</h2>
+    <label>Level
+      <select id="level" class="rt-input">
+        <option value="waspada">Waspada</option>
+        <option value="besar">Besar</option>
+        <option value="darurat">Darurat</option>
+        <option value="biasa">Biasa</option>
+      </select>
+    </label>
+    <label>Judul <input id="judul" class="rt-input" required /></label>
+    <label>Isi <textarea id="isi" class="rt-input" rows="4" required></textarea></label>
+    <label>Kanal
+      <input id="kanal" class="rt-input" value="push,email" />
+    </label>
+    <label>Jadwal (opsional) <input type="datetime-local" id="jadwal" class="rt-input" /></label>
+    <div class="rt-row">
+      <span class="rt-muted" id="estimasi">Estimasi penerima: -</span>
+      <button type="button" class="rt-btn" id="btn-estimasi">Hitung penerima</button>
+    </div>
+    <button class="rt-btn rt-btn-primary" type="submit">Kirim / Jadwalkan</button>
+  </form>
+  <div class="rt-card rt-col">
+    <h2 class="rt-h2">Riwayat alert</h2>
+    <div id="alert-list" class="rt-col"></div>
+  </div>
+</div>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — Rutantara</title>
+  <link rel="stylesheet" href="/app/shared/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
+  <link rel="stylesheet" href="/app/shared/css/admin.css" media="screen" />
+  <script src="/app/shared/vendor/leaflet/leaflet.js"></script>
+  <script src="/app/shared/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="rt-layout">
+    <aside class="rt-sidebar" id="sidebar">
+      <div class="rt-brand">
+        <span class="rt-brand-mark">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M2 12h4l2.2-6 3.4 12 2.6-9 2 3h6" />
+          </svg>
+        </span>
+        <span>Rutantara</span>
+      </div>
+      <nav id="menu" style="display:flex;flex-direction:column;gap:2px"></nav>
+      <div class="rt-sidebar-foot">
+        <a href="#" id="logout" class="nav-link"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg></span><span>Keluar</span></a>
+      </div>
+    </aside>
+
+    <main class="rt-main">
+      <div class="rt-topbar">
+        <div class="rt-row" style="gap:12px">
+          <button class="rt-btn rt-btn-ghost rt-btn-sm" id="toggle-sidebar" style="display:none" aria-label="Buka menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+          <div>
+            <div class="rt-eyebrow" id="page-eyebrow">Dashboard</div>
+            <h1 class="rt-h1" id="page-title" style="font-size:22px;margin-top:2px">Overview</h1>
+          </div>
+        </div>
+        <div class="rt-row" style="gap:10px">
+          <span class="rt-select" title="Zona waktu tampilan">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/></svg>
+            <select id="rt-tz" aria-label="Zona waktu">
+              <option>WIB</option><option>WITA</option><option>WIT</option><option>UTC</option>
+            </select>
+            <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+          </span>
+          <button class="rt-btn rt-btn-ghost rt-btn-sm" onclick="RT.ui.toggleTheme()" title="Mode gelap" aria-label="Mode gelap"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+          <div class="rt-row" style="gap:9px;padding-left:10px;border-left:1px solid var(--rt-border)">
+            <div class="rt-avatar" id="whoami-avatar">A</div>
+            <div id="whoami" style="line-height:1.2"></div>
+          </div>
+        </div>
+      </div>
+      <div class="rt-content" id="page-content"><div class="skeleton" style="height:340px"></div></div>
+      <footer class="rt-footer"></footer>
+    </main>
+  </div>
+
+  <script src="/app/shared/js/core/api.js"></script>
+  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/map/map.js"></script>
+  <script src="/app/shared/js/core/sse.js"></script>
+  <script src="/app/shared/js/ui/icons.js"></script>
+<script src="/app/shared/js/ui/layout.js"></script>
+  <script src="/app/admin/js/shell.js"></script>
+</body>
+</html>
+

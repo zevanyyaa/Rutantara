@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daftar — Rutantara</title>
+  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
+</head>
+<body>
+  <div class="rt-auth">
+    <aside class="rt-auth-aside">
+      <div class="rt-brand"><span class="rt-brand-mark"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2.2-6 3.4 12 2.6-9 2 3h6" /></svg></span><span>Rutantara</span></div>
+      <div>
+        <p class="rt-auth-quote">Bergabung dengan warga yang lebih siap menghadapi gempa.</p>
+        <div style="margin-top:30px;max-width:340px">
+          <div class="rt-auth-feature"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></span><div><strong>Alert berlapis</strong><br><span style="opacity:.85;font-size:14px">Notifikasi push, email, dan info jalur evakuasi.</span></div></div>
+          <div class="rt-auth-feature"><span class="ico"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg></span><div><strong>Privasi terjaga</strong><br><span style="opacity:.85;font-size:14px">Lokasi dibagikan hanya saat bencana &amp; dengan konsen.</span></div></div>
+        </div>
+      </div>
+      <p style="font-size:13px;opacity:.85"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 9v5M12 17h.01"/></svg> Bukan sistem peringatan resmi. Rujukan resmi <strong>BMKG</strong> &amp; <strong>BNPB</strong>.</p>
+    </aside>
+
+    <main class="rt-auth-main">
+      <div class="rt-auth-card rt-fade-in">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px">
+          <div>
+            <span class="rt-eyebrow">Akun baru</span>
+            <h1 class="rt-h1" style="margin-top:6px">Daftar akun warga</h1>
+          </div>
+          <button class="rt-btn rt-btn-ghost rt-btn-sm" onclick="RT.ui.toggleTheme()" title="Mode gelap"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+        </div>
+
+        <form id="form-reg" class="rt-col" style="gap:14px">
+          <div class="rt-field"><label class="rt-label">Nama</label><input type="text" id="nama" class="rt-input" placeholder="Nama lengkap" required /></div>
+          <div class="rt-field"><label class="rt-label">Email</label><input type="email" id="email" class="rt-input" placeholder="nama@email.com" required autocomplete="email" /></div>
+          <div class="rt-field"><label class="rt-label">Telepon <span class="rt-faint">(opsional)</span></label><input type="tel" id="telepon" class="rt-input" placeholder="08xx" /></div>
+          <div class="rt-field"><label class="rt-label">Password</label><input type="password" id="password" class="rt-input" placeholder="Min. 8 karakter" minlength="8" required autocomplete="new-password" /></div>
+          <p class="rt-muted" style="font-size:12.5px;margin:0">
+            Minimal 8 karakter, mengandung huruf &amp; angka. Dengan mendaftar Anda menyetujui
+            <a href="/docs/privasi" target="_blank">Kebijakan Privasi</a>. Konsen lokasi diminta terpisah.
+          </p>
+          <button class="rt-btn rt-btn-primary rt-btn-lg rt-btn-block" type="submit">Buat akun</button>
+        </form>
+        <div id="msg" class="rt-muted" style="font-size:13.5px;min-height:18px;margin-top:10px"></div>
+        <div class="rt-row" style="justify-content:center;margin-top:18px;color:var(--rt-muted);font-size:14px">
+          <span>Sudah punya akun?</span><a href="/app/public/login.html">Masuk</a>
+        </div>
+      </div>
+    </main>
+  </div>
+  <script src="/app/shared/js/core/api.js"></script>
+  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/ui/icons.js"></script>
+<script src="/app/shared/js/ui/layout.js"></script>
+  <script>
+    RT.ui.initTheme();
+    document.getElementById("form-reg").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const msg = document.getElementById("msg");
+      const btn = ev.target.querySelector("button[type=submit]");
+      msg.style.color = "var(--rt-muted)"; msg.textContent = "Memproses…"; btn.disabled = true;
+      try {
+        await RT.auth.register(
+          document.getElementById("email").value.trim(),
+          document.getElementById("password").value,
+          document.getElementById("nama").value.trim(),
+          document.getElementById("telepon").value || null
+        );
+        msg.style.color = "var(--rt-success)";
+        msg.textContent = "Registrasi berhasil. Silakan masuk.";
+        RT.fmt.toast("Registrasi berhasil. Cek email untuk verifikasi.", "sukses");
+        setTimeout(() => (location.href = "/app/public/login.html"), 1500);
+      } catch (e) {
+        msg.style.color = "var(--rt-danger)";
+        msg.textContent = "Gagal daftar: " + e.message;
+        RT.fmt.toast("Gagal daftar: " + e.message, "error");
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
+

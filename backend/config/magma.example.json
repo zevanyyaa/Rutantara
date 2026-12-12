@@ -1,0 +1,18 @@
+{
+  "login": {
+    "path": "",
+    "encoding": "json",
+    "body": {},
+    "token_path": "",
+    "expires_in_path": ""
+  },
+  "endpoints": {
+    "earthquake": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}},
+    "landslide": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}},
+    "seismic": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}},
+    "volcano": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}},
+    "summary": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}}
+  },
+  "lookup": {"path": "", "public_display": false, "params": {}, "items_path": "", "fields": {}},
+  "wms": {"path": "", "layers": []}
+}

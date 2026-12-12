@@ -1,0 +1,139 @@
+# Rutantara - stack development (SQLite opsional; Redis untuk cache/stream).
+name: rutantara-dev
+
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+    env_file: ../../.env
+    environment:
+      - DB_URL=${DB_URL:-postgresql+asyncpg://rutantara:rutantara@db:5432/rutantara}
+      - REDIS_URL=redis://redis:6379/0
+      - OSRM_DEFAULT_PROFILE=foot
+      - OSRM_URL=${OSRM_CONTAINER_FOOT_URL:-http://osrm:5000}
+      - OSRM_FOOT_URL=${OSRM_CONTAINER_FOOT_URL:-http://osrm:5000}
+      - OSRM_BIKE_URL=${OSRM_CONTAINER_BIKE_URL:-}
+      - OSRM_CAR_URL=${OSRM_CONTAINER_CAR_URL:-}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  scheduler:
+    build:
+      context: ../..
+      dockerfile: infra/docker/scheduler.Dockerfile
+    env_file: ../../.env
+    environment:
+      - DB_URL=${DB_URL:-postgresql+asyncpg://rutantara:rutantara@db:5432/rutantara}
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  worker:
+    build:
+      context: ../..
+      dockerfile: infra/docker/worker.Dockerfile
+    env_file: ../../.env
+    environment:
+      - DB_URL=${DB_URL:-postgresql+asyncpg://rutantara:rutantara@db:5432/rutantara}
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - redis
+      - db
+    restart: unless-stopped
+
+  realtime:
+    build:
+      context: ../..
+      dockerfile: infra/docker/realtime.Dockerfile
+    env_file: ../../.env
+    environment:
+      - DB_URL=${DB_URL:-postgresql+asyncpg://rutantara:rutantara@db:5432/rutantara}
+      - REDIS_URL=redis://redis:6379/0
+      - APP_PORT=8001
+    ports:
+      - "8001:8001"
+    depends_on:
+      - redis
+      - db
+    restart: unless-stopped
+
+  nginx:
+    build:
+      context: ../..
+      dockerfile: infra/docker/nginx.Dockerfile
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: rutantara
+      POSTGRES_PASSWORD: rutantara
+      POSTGRES_DB: rutantara
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ../postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rutantara"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ../redis/redis.conf:/usr/local/etc/redis/redis.conf:ro
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  osrm:
+    image: osrm/osrm-backend:latest
+    command: ["osrm-routed", "--algorithm", "mld", "/data/foot/map.osrm"]
+    volumes:
+      - ../osrm/regions:/data
+    ports:
+      - "5000:5000"
+    profiles: ["routing"]
+
+  osrm-bike:
+    image: osrm/osrm-backend:latest
+    command: ["osrm-routed", "--algorithm", "mld", "/data/bike/map.osrm"]
+    volumes:
+      - ../osrm/regions:/data
+    ports:
+      - "5001:5000"
+    profiles: ["routing-bike"]
+
+  osrm-car:
+    image: osrm/osrm-backend:latest
+    command: ["osrm-routed", "--algorithm", "mld", "/data/car/map.osrm"]
+    volumes:
+      - ../osrm/regions:/data
+    ports:
+      - "5002:5000"
+    profiles: ["routing-car"]
+
+volumes:
+  pgdata:

@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: rutantara-api
+  namespace: rutantara
+spec:
+  selector: { app: rutantara-api }
+  ports: [{ port: 80, targetPort: 8000 }]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rutantara-realtime
+  namespace: rutantara
+spec:
+  selector: { app: rutantara-realtime }
+  ports: [{ port: 80, targetPort: 8000 }]

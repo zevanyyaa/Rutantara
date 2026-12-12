@@ -1,0 +1,18 @@
+name: Data Refresh
+
+on:
+  schedule:
+    - cron: "0 18 * * *"  # 01:00 WIB
+  workflow_dispatch:
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Trigger daily update
+        run: |
+          curl -fsS -X POST "${{ secrets.BACKEND_URL }}/api/v1/admin/sumber/backfill" \
+            -H "Authorization: Bearer ${{ secrets.ADMIN_TOKEN }}" \
+            -H "Content-Type: application/json" \
+            -d '{"start":"2024-01-01","sumber":["USGS","EMSC"]}' || true

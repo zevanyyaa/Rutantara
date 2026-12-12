@@ -1,0 +1,89 @@
+/* ============================================================
+   RUTANTARA — Design System "Claude" (Anthropic-inspired)
+   Warm editorial palette, serif display, calm surfaces.
+   ============================================================ */
+:root {
+  /* Brand — teal dalam (#033E3C) */
+  --rt-primary: #033e3c;          /* teal utama */
+  --rt-primary-strong: #022d2c;   /* hover / lebih gelap */
+  --rt-primary-soft: #e3f0ee;     /* tint teal muda */
+  --rt-primary-deep: #033e3c;
+
+  --rt-ink: #191919;              /* teks utama hampir hitam */
+  --rt-ink-soft: #3d3a36;
+  --rt-accent: #0a5a56;           /* teal terang untuk aksen */
+  --rt-accent-soft: #d7ebe9;
+
+  /* Surfaces */
+  --rt-bg: #faf9f5;               /* krem hangat (canvas) */
+  --rt-bg-alt: #f0eee6;           /* ivory lebih gelap */
+  --rt-surface: #ffffff;
+  --rt-surface-warm: #fffdf8;
+
+  /* Teks */
+  --rt-text: #191919;
+  --rt-muted: #6b6560;
+  --rt-faint: #928b83;
+  --rt-border: #e6e1d6;
+  --rt-border-strong: #d7d0c2;
+
+  /* Semantik */
+  --rt-danger: #b42318;
+  --rt-danger-soft: #fdecea;
+  --rt-warning: #0f6b66;
+  --rt-warning-soft: #e0f0ee;
+  --rt-success: #3f6f4f;
+  --rt-success-soft: #e4efe6;
+  --rt-info: #2f5d7c;
+  --rt-info-soft: #e5eef5;
+
+  /* Permukaan transparan untuk header sticky (menyesuaikan tema) */
+  --rt-glass: rgba(250, 249, 245, 0.82);
+
+  /* Bentuk & bayangan */
+  --rt-radius: 16px;
+  --rt-radius-lg: 22px;
+  --rt-radius-sm: 10px;
+  --rt-shadow: 0 1px 2px rgba(25, 25, 25, 0.04), 0 8px 24px rgba(25, 25, 25, 0.05);
+  --rt-shadow-sm: 0 1px 2px rgba(25, 25, 25, 0.06), 0 2px 8px rgba(25, 25, 25, 0.04);
+  --rt-shadow-lg: 0 4px 12px rgba(25, 25, 25, 0.06), 0 24px 60px rgba(3, 62, 60, 0.14);
+
+  /* Tipografi — IBM Plex Mono di semua teks */
+  --rt-font: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --rt-serif: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --rt-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Mode gelap — hangat, seperti Claude dark */
+:root.dark, [data-theme="dark"] {
+  --rt-bg: #1f1e1b;
+  --rt-bg-alt: #262521;
+  --rt-surface: #2a2925;
+  --rt-surface-warm: #302e29;
+  --rt-ink: #f0eee6;
+  --rt-text: #f0eee6;
+  --rt-ink-soft: #d8d4ca;
+  --rt-muted: #a8a29a;
+  --rt-faint: #857f77;
+  --rt-border: #3a3833;
+  --rt-border-strong: #4a4740;
+  --rt-primary: #2fb6ad;
+  --rt-primary-strong: #59cfc7;
+  --rt-primary-soft: #0d2f2d;
+  --rt-primary-deep: #7fdcd5;
+  --rt-accent-soft: #123a38;
+  --rt-danger-soft: #3a2422;
+  --rt-warning-soft: #0d2f2d;
+  --rt-success-soft: #212f25;
+  --rt-info-soft: #212c33;
+  --rt-glass: rgba(31, 30, 27, 0.82);
+  --rt-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --rt-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --rt-shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+/* Level warna (selaras dengan semantik) */
+.level-biasa { --level-color: var(--rt-success); }
+.level-waspada { --level-color: var(--rt-warning); }
+.level-besar { --level-color: #033e3c; }
+.level-darurat { --level-color: var(--rt-danger); }

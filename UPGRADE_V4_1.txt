@@ -1,0 +1,7 @@
+RUTANTARA V4.1.0 - PVMBG PUBLIC ARCHIVE HOTFIX
+
+Extract patch into existing rutantara root (backend and frontend folders).
+Stop old Uvicorn before replacing files. Restart backend and press Ctrl+F5.
+Patch does not overwrite .env, database or existing SQLite cache.
+See docs/GEOHAZARD_V4_1.md.
+MAGMA JSON mapping remains unavailable; public Badan Geologi report index is a separate source.

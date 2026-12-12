@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rutantara-worker
+  namespace: rutantara
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: rutantara-worker }
+  template:
+    metadata:
+      labels: { app: rutantara-worker }
+    spec:
+      containers:
+        - name: worker
+          image: registry.example.com/rutantara/worker:latest
+          envFrom:
+            - configMapRef: { name: rutantara-config }
+            - secretRef: { name: rutantara-secrets }

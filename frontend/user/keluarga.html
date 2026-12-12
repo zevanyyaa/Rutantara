@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Keluarga — Rutantara</title>
+  <link rel="manifest" href="/app/pwa/manifest.json" />
+  <link rel="stylesheet" href="/app/shared/vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="/app/shared/css/app.build.css" />
+  <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
+  <link rel="stylesheet" href="/app/shared/css/user.css" media="screen" />
+  <script src="/app/shared/vendor/leaflet/leaflet.js"></script>
+</head>
+<body class="page-full">
+  <div id="navbar"></div>
+  <main class="page">
+    <header class="page-head">
+      <div>
+        <div class="rt-eyebrow">Family control</div>
+        <h1 class="rt-display">Keluarga</h1>
+        <p class="page-head-sub">
+          Satu workspace untuk saling memantau posisi. Lokasi dikirim berkala dan
+          ditandai otomatis bila daerah anggota sedang terdampak bencana.
+        </p>
+      </div>
+      <div class="mini-stats" id="family-stats">
+        <div class="mini-stat"><b id="st-anggota">-</b><span>Anggota</span></div>
+        <div class="mini-stat"><b id="st-terdampak">-</b><span>Terdampak</span></div>
+        <div class="mini-stat"><b id="st-waspada">-</b><span>Waspada</span></div>
+        <div class="mini-stat"><b id="st-tanpa-kabar">-</b><span>Tanpa kabar</span></div>
+      </div>
+    </header>
+
+    <!-- Onboarding: belum punya workspace -->
+    <section class="page-grid two sejajar" id="onboarding" hidden>
+      <section class="rt-card rt-col form-section">
+        <h2 class="rt-panel-title">Buat workspace keluarga</h2>
+        <p class="rt-muted" style="font-size:13px;margin:0">
+          Buat grup, lalu bagikan kode undangan ke anggota keluarga.
+        </p>
+        <form id="form-buat" class="rt-col" style="gap:12px">
+          <div class="rt-field">
+            <label class="rt-label" for="buat-nama">Nama keluarga</label>
+            <input class="rt-input" id="buat-nama" placeholder="mis. Keluarga Budi" maxlength="120" required />
+          </div>
+          <div class="rt-field">
+            <label class="rt-label" for="buat-interval">Kirim lokasi tiap</label>
+            <select class="rt-input" id="buat-interval">
+              <option value="1">1 jam</option>
+              <option value="2">2 jam</option>
+              <option value="3" selected>3 jam</option>
+              <option value="6">6 jam</option>
+              <option value="12">12 jam</option>
+            </select>
+          </div>
+          <button class="rt-btn rt-btn-primary" type="submit">Buat workspace</button>
+        </form>
+      </section>
+
+      <section class="rt-card rt-col form-section join-panel">
+        <h2 class="rt-panel-title">Gabung dengan kode</h2>
+        <p class="rt-muted" style="font-size:13px;margin:0">
+          Minta kode undangan dari anggota keluarga yang sudah membuat workspace.
+        </p>
+        <form id="form-gabung" class="rt-col" style="gap:12px">
+          <div class="rt-field">
+            <label class="rt-label" for="gabung-kode">Kode undangan</label>
+            <input class="rt-input" id="gabung-kode" placeholder="mis. AB7K2QX9"
+              maxlength="12" style="text-transform:uppercase;letter-spacing:.1em" required />
+          </div>
+          <div class="join-tips">
+            <b>Cara gabung</b>
+            <ol>
+              <li>Minta kode undangan dari pemilik workspace.</li>
+              <li>Masukkan kode 8 karakter, lalu tekan Gabung workspace.</li>
+              <li>Peta dan status anggota keluarga langsung tampil.</li>
+            </ol>
+          </div>
+          <button class="rt-btn rt-btn-primary" type="submit">Gabung workspace</button>
+        </form>
+      </section>
+    </section>
+
+    <!-- Workspace aktif -->
+    <div id="workspace" class="rt-col" style="gap:20px" hidden>
+      <section class="rt-card rt-row" style="justify-content:space-between;flex-wrap:wrap;gap:14px">
+        <div class="rt-col" style="gap:6px">
+          <div class="rt-eyebrow">Workspace keluarga</div>
+          <h2 class="rt-display" id="ws-nama" style="font-size:23px;margin:0">-</h2>
+          <div class="rt-row" style="gap:8px;flex-wrap:wrap">
+            <span class="rt-badge rt-badge-soft-info" id="ws-peran">-</span>
+            <button class="rt-btn rt-btn-sm" id="btn-kode" type="button" title="Salin kode undangan">
+              Kode: <b class="ws-code" id="ws-kode">-</b>
+            </button>
+            <span class="rt-muted" style="font-size:12px" id="ws-interval"></span>
+          </div>
+        </div>
+        <div class="rt-field" style="min-width:220px;margin:0">
+          <label class="rt-label" for="ws-pilih">Pilih workspace</label>
+          <select class="rt-input" id="ws-pilih"></select>
+        </div>
+      </section>
+
+      <div class="page-grid two sejajar">
+        <section class="rt-card rt-col" style="min-width:0">
+          <div class="rt-row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <h2 class="rt-panel-title">Peta anggota</h2>
+            <button class="rt-btn rt-btn-sm" id="btn-peta-fit" type="button">Sesuaikan peta</button>
+          </div>
+          <div id="peta" class="rt-map" style="min-height:380px;height:380px"></div>
+          <span class="rt-faint" style="font-size:12px">
+            Titik hijau: aman. Titik oranye/merah: area terdampak bencana aktif.
+          </span>
+        </section>
+
+        <section class="rt-card rt-col form-section share-panel">
+          <h2 class="rt-panel-title">Bagikan lokasi saya</h2>
+          <label class="check-row" for="chk-konsen">
+            <input type="checkbox" id="chk-konsen" />
+            <span class="ct">
+              <b>Saya setuju berbagi lokasi keluarga</b>
+              <small>Lokasi dibagikan hanya ke anggota workspace ini untuk keperluan keselamatan.</small>
+            </span>
+          </label>
+          <label class="check-row" for="chk-auto">
+            <input type="checkbox" id="chk-auto" />
+            <span class="ct">
+              <b>Kirim otomatis</b>
+              <small id="auto-sub">Lokasi dikirim berkala selama halaman ini terbuka.</small>
+            </span>
+          </label>
+          <div class="form-actions">
+            <button class="rt-btn rt-btn-primary" id="btn-share" type="button">Bagikan sekarang</button>
+            <button class="rt-btn rt-btn-danger" id="btn-stop" type="button">Hentikan berbagi</button>
+          </div>
+          <div id="share-status" class="rt-muted" style="font-size:12.5px"></div>
+        </section>
+      </div>
+
+      <section class="rt-card rt-col">
+        <div class="rt-row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <h2 class="rt-panel-title">Anggota &amp; status wilayah</h2>
+          <button class="rt-btn rt-btn-sm" id="btn-refresh" type="button">↻ Muat ulang</button>
+        </div>
+        <div id="anggota-list" class="rt-col" style="gap:0"></div>
+      </section>
+
+      <section class="rt-card rt-col">
+        <div class="rt-row" style="justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <div>
+            <h2 class="rt-panel-title">Tabel lokasi terakhir keluarga</h2>
+            <span class="rt-muted" style="font-size:12.5px">
+              Klik “Buka peta” untuk membuka koordinat langsung di Google Maps.
+            </span>
+          </div>
+        </div>
+        <div class="rt-table-wrap" id="tabel-lokasi"></div>
+      </section>
+
+      <div class="page-grid two" id="owner-panel" hidden>
+        <section class="rt-card rt-col form-section">
+          <h2 class="rt-panel-title">Pengaturan keluarga</h2>
+          <form id="form-set" class="rt-col" style="gap:12px">
+            <div class="rt-field">
+              <label class="rt-label" for="set-nama">Nama keluarga</label>
+              <input class="rt-input" id="set-nama" maxlength="120" />
+            </div>
+            <div class="rt-field">
+              <label class="rt-label" for="set-interval">Interval kirim otomatis</label>
+              <select class="rt-input" id="set-interval">
+                <option value="1">1 jam</option>
+                <option value="2">2 jam</option>
+                <option value="3">3 jam</option>
+                <option value="6">6 jam</option>
+                <option value="12">12 jam</option>
+              </select>
+            </div>
+            <label class="check-row" for="set-auto">
+              <input type="checkbox" id="set-auto" />
+              <span class="ct">
+                <b>Izinkan kirim otomatis</b>
+                <small>Bila dimatikan, anggota hanya bisa membagikan lokasi secara manual.</small>
+              </span>
+            </label>
+            <button class="rt-btn rt-btn-primary" type="submit">Simpan pengaturan</button>
+          </form>
+        </section>
+
+        <section class="rt-card rt-col form-section">
+          <h2 class="rt-panel-title">Tambah anggota</h2>
+          <p class="rt-muted" style="font-size:13px;margin:0">
+            Anggota harus sudah punya akun Rutantara. Mereka juga bisa gabung sendiri
+            memakai kode undangan.
+          </p>
+          <form id="form-anggota" class="rt-col" style="gap:12px">
+            <div class="rt-field">
+              <label class="rt-label" for="anggota-email">Email anggota</label>
+              <input class="rt-input" id="anggota-email" type="email" placeholder="nama@email.com" required />
+            </div>
+            <div class="rt-field">
+              <label class="rt-label" for="anggota-nama">Nama tampilan (opsional)</label>
+              <input class="rt-input" id="anggota-nama" maxlength="120" />
+            </div>
+            <button class="rt-btn rt-btn-primary" type="submit">Tambah ke workspace</button>
+          </form>
+        </section>
+      </div>
+    </div>
+
+    <!-- Check-in tetap tersedia -->
+    <div class="page-grid two">
+      <section class="rt-card rt-col form-section">
+        <h2 class="rt-panel-title">Check-in sekarang</h2>
+        <div class="form-actions">
+          <button class="rt-btn rt-btn-primary rt-btn-lg" id="btn-aman" type="button">Saya aman</button>
+          <button class="rt-btn rt-btn-danger rt-btn-lg" id="btn-bantuan" type="button">Butuh bantuan</button>
+        </div>
+        <div class="rt-field">
+          <label class="rt-label" for="pesan">Pesan (opsional)</label>
+          <input class="rt-input" id="pesan" placeholder="mis. Saya di rumah, kondisi aman" />
+        </div>
+        <div id="status-checkin" class="rt-muted" style="font-size:13px"></div>
+      </section>
+
+      <section class="rt-card rt-col">
+        <div class="rt-row" style="justify-content:space-between">
+          <h2 class="rt-panel-title">Riwayat check-in</h2>
+          <span class="rt-faint" style="font-size:12px">
+            <b id="st-total">-</b> total · <b id="st-status">-</b>
+          </span>
+        </div>
+        <div id="riwayat" class="timeline"></div>
+      </section>
+    </div>
+  </main>
+  <footer class="rt-footer"></footer>
+
+  <script src="/app/shared/js/core/api.js"></script>
+  <script src="/app/shared/js/utils/format.js"></script>
+  <script src="/app/shared/js/map/map.js"></script>
+  <script src="/app/shared/js/ui/icons.js"></script>
+  <script src="/app/shared/js/ui/layout.js"></script>
+  <script src="/app/user/js/keluarga.js"></script>
+</body>
+</html>

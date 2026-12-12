@@ -1,0 +1,32 @@
+# Rutantara - stack test (DB sementara)
+name: rutantara-test
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: rutantara
+      POSTGRES_PASSWORD: rutantara
+      POSTGRES_DB: rutantara_test
+    ports:
+      - "55432:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "56379:6379"
+
+  test:
+    build:
+      context: ../..
+      dockerfile: infra/docker/api.Dockerfile
+    environment:
+      - APP_ENV=test
+      - DB_URL=postgresql+asyncpg://rutantara:rutantara@db:5432/rutantara_test
+      - REDIS_URL=redis://redis:6379/0
+    command: ["pytest", "-q"]
+    depends_on:
+      - db
+      - redis

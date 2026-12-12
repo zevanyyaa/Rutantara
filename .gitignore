@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+.venv/
+venv/
+.env
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+.coverage
+htmlcov/
+*.sqlite3
+*.db
+*.db-journal
+
+# Node / frontend
+node_modules/
+frontend/shared/css/app.build.css
+*.log
+
+# Docker / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Data besar
+backend/data/dem/*
+!backend/data/dem/.gitkeep
+backend/data/osm/*
+!backend/data/osm/.gitkeep
+infra/osrm/regions/*
+!infra/osrm/regions/.gitkeep
+
+# Secrets
+*.pem
+*.key
+vapid_*.txt
+
+# Deployment-specific MAGMA mapping
+backend/config/magma.json
+
+# V4 generated public cache
+backend/data/cache/
+server.log

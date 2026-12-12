@@ -1,0 +1,64 @@
+# Rutantara - override produksi
+name: rutantara-prod
+
+services:
+  api:
+    env_file: ../../.env.prod
+    environment:
+      - APP_ENV=prod
+      - DB_URL=${DB_URL}
+      - REDIS_URL=${REDIS_URL}
+    deploy:
+      replicas: 2
+      resources:
+        limits:
+          cpus: "2"
+          memory: 1g
+
+  realtime:
+    env_file: ../../.env.prod
+    environment:
+      - APP_ENV=prod
+      - APP_PORT=8001
+    deploy:
+      replicas: 2
+
+  scheduler:
+    env_file: ../../.env.prod
+    deploy:
+      replicas: 1
+
+  worker:
+    env_file: ../../.env.prod
+    deploy:
+      replicas: 2
+
+  nginx:
+    ports:
+      - "80:80"
+      - "443:443"
+
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ../monitoring/prometheus:/etc/prometheus
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:latest
+    volumes:
+      - ../monitoring/grafana:/etc/grafana/provisioning
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+
+  loki:
+    image: grafana/loki:latest
+    volumes:
+      - ../monitoring/loki:/etc/loki
+    ports:
+      - "3100:3100"
+
+volumes:
+  grafana-data:
