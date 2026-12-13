@@ -492,8 +492,10 @@ body.darurat-mode { background: var(--rt-danger); }
   outline: 2px solid var(--rt-focus);
   outline-offset: 3px;
 }
-.rt-brand-mark { box-shadow: none; border-radius: var(--rt-radius-sm); color: var(--rt-on-primary); }
-.rt-brand-mark svg { width: 19px; height: 19px; }
+.rt-brand-mark { width: auto; height: 32px; display: inline-flex; align-items: center; background: none; box-shadow: none; border-radius: 0; }
+.rt-brand-mark .rt-logo { height: 32px; width: auto; display: block; }
+.rt-logo-dark, .dark .rt-logo-light { display: none !important; }
+.dark .rt-logo-dark { display: block !important; }
 .rt-navbar .rt-brand { font-weight: 750; letter-spacing: -.04em; }
 .rt-nav-frame { min-block-size: 61px; }
 .rt-nav-links a { border-radius: var(--rt-radius-sm); }

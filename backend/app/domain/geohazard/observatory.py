@@ -6,10 +6,9 @@ from __future__ import annotations
 import math
 import re
 from bisect import bisect_left, bisect_right
-from datetime import datetime, timezone
+from datetime import datetime
 from . import normalize as n
 
-EMSC_QUERY = 'https://www.seismicportal.eu/fdsnws/event/1/query'
 STATION_QUERY = 'https://service.earthscope.org/fdsnws/station/1/query'
 BBOX = dict(minlatitude=-11.5,maxlatitude=6.5,minlongitude=94.5,maxlongitude=141.5)
 
@@ -18,27 +17,6 @@ def utc(value):
     # FDSN event/station timestamps are UTC, even without a timezone suffix.
     if not isinstance(value,str) or not value: return None
     return n.timestamp(value if re.search(r'(?:Z|[+-]\d\d:\d\d)$',value) else value+'Z')
-
-
-def emsc_text(raw):
-    lines = raw.decode('utf-8-sig').splitlines()
-    result = {}; seen = 0
-    for line in lines:
-        if not line.strip() or line.startswith('#'): continue
-        seen += 1
-        cols = line.split('|')
-        if len(cols)<13: continue
-        ident,t,lat,lon,dep,auth,cat,contrib,cid,mt,mag,ma,region = cols[:13]
-        lat,lon=n.coords(lat,lon); t=utc(t); mag=n.number(mag)
-        if not ident or not n.in_region(lat,lon) or not t or mag is None: continue
-        # Some FDSN extensions append event type. Exclude known non-earthquake types.
-        if len(cols)>13 and cols[13].strip().lower() in {'explosion','quarry blast','mining explosion','chemical explosion','nuclear explosion','other event'}: continue
-        ident=n.text(ident,120)
-        result[ident]=dict(id='emsc:'+ident, source='EMSC', kind='earthquake', time=t, lat=lat,lon=lon,
-                           depth_km=n.number(dep),magnitude=mag,mag_type=n.text(mt,20),title=n.text(region,300) or 'Event EMSC',
-                           agency=n.text(auth,60),url='https://www.emsc-csem.org/')
-    if seen and not result: raise ValueError('EMSC no valid event records')
-    return sorted(result.values(), key=lambda g:g['time'], reverse=True)[:1000]
 
 
 def station_text(raw):

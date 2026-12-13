@@ -11,7 +11,7 @@ from app.db.base import Base, TimestampMixin, utcnow
 
 
 class SumberStatus(Base, TimestampMixin):
-    """Status kesehatan tiap sumber data (ISC/USGS/EMSC/BMKG)."""
+    """Status kesehatan tiap sumber data (ISC/USGS/BMKG)."""
 
     __tablename__ = "sumber_status"
 

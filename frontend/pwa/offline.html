@@ -5,9 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Offline — Rutantara</title>
   <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
-  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.4.0" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
   <script src="/app/shared/js/ui/icons.js"></script>
+  <link rel="icon" href="/app/pwa/assets/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="icon" href="/app/pwa/assets/icon-192.png?v=3" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="/app/pwa/assets/apple-touch-icon.png?v=2" />
 </head>
 <body>
   <main class="rt-container" style="max-width:480px;padding-top:60px">
@@ -15,7 +18,7 @@
       <h1 class="rt-h1">Anda sedang offline</h1>
       <p class="rt-muted">Koneksi internet tidak tersedia. Informasi gempa terbaru dan pencarian rute memerlukan koneksi.</p>
       <p class="rt-muted" style="font-size:13px">Jika terjadi gempa, utamakan keselamatan. Ikuti arahan BMKG dan petugas.</p>
-      <button class="rt-btn rt-btn-primary" onclick="location.reload()">Coba lagi</button>
+      <a class="rt-btn rt-btn-primary" href="">Coba lagi</a>
       <a class="rt-btn" href="/">Buka dashboard</a>
     </div>
   </main>

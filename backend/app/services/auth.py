@@ -10,7 +10,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.config.constants import Role
 from app.config.logging_conf import get_logger
 from app.config.settings import get_settings
-from app.core.exceptions import AuthError, ConflictError, NotFoundError, ValidationErrorR
+from app.core.exceptions import (
+    AuthError,
+    ConflictError,
+    NotFoundError,
+    TidakTersediaError,
+    ValidationErrorR,
+)
 from app.core.security import (
     create_access_token,
     create_refresh_token,
@@ -122,6 +128,9 @@ class AuthService:
         await self.session.commit()
 
     async def request_reset(self, email: str) -> None:
+        # Checked before the account lookup, so the answer reveals nothing about the email.
+        if not EmailChannel().is_configured() or _s.public_base_url is None:
+            raise TidakTersediaError("Reset lewat email belum tersedia. Hubungi admin Rutantara.")
         user = await self.users.get_by_email(email)
         if not user or not user.is_aktif or user.dihapus_pada is not None:
             return

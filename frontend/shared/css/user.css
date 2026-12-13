@@ -190,7 +190,41 @@
 
 /* Mode darurat fullscreen — teks lebih tegas */
 .darurat-fullscreen h2 { color: var(--rt-danger); }
-.darurat-fullscreen ul { line-height: 1.8; }
+.darurat-fullscreen .darurat-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 7px 14px; border: 1px solid var(--rt-danger); border-radius: 999px;
+  background: var(--rt-surface-warm); color: var(--rt-danger);
+  font-size: 13px; font-weight: 800; letter-spacing: .12em;
+}
+.darurat-fullscreen .darurat-judul { max-width: 720px; font-size: clamp(18px, 2.4vw, 24px); font-weight: 750; line-height: 1.3; }
+.darurat-fullscreen .darurat-pesan { max-width: 640px; color: var(--rt-muted); font-size: 14px; }
+.darurat-guide {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+  width: min(720px, 100%); text-align: left;
+}
+.darurat-guide section {
+  padding: 16px 18px; border: 1px solid var(--rt-border); border-radius: 12px;
+  background: var(--rt-surface); box-shadow: var(--rt-shadow-sm);
+}
+.darurat-guide h3 {
+  display: flex; align-items: center; gap: 9px;
+  margin: 0 0 12px; padding-bottom: 10px; border-bottom: 1px solid var(--rt-border);
+  font-size: 15px; font-weight: 750; color: var(--rt-ink);
+}
+.darurat-guide h3::before { content: ""; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--rt-danger); flex: none; }
+.darurat-guide ol {
+  list-style: decimal outside; display: grid; gap: 8px;
+  margin: 0; padding-inline-start: 22px; font-size: 14px; line-height: 1.55;
+}
+.darurat-guide li { padding-inline-start: 3px; }
+.darurat-guide li::marker { font-weight: 700; color: var(--rt-danger); font-variant-numeric: tabular-nums; }
+.darurat-fullscreen .darurat-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: min(420px, 100%); }
+.darurat-fullscreen .darurat-actions > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+@media (max-width: 640px) {
+  .darurat-guide { grid-template-columns: minmax(0, 1fr); }
+  .darurat-fullscreen .darurat-actions { grid-template-columns: minmax(0, 1fr); }
+  .darurat-fullscreen .darurat-actions > :last-child:nth-child(odd) { grid-column: auto; }
+}
 
 /* Responsif */
 @media (max-width: 1200px) {
@@ -287,3 +321,6 @@
   .dash-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dash-actions #btn-sos { margin-inline-start: 0; }
 }
+
+/* Icon + text pills (route cards): keep the icon on the text line. */
+.rt-pill:has(> svg) { display: inline-flex; align-items: center; gap: 6px; }

@@ -24,5 +24,7 @@ async def evaluate_pending(limit: int = 50) -> list[str]:
             except Exception:  # noqa: BLE001
                 log.exception("evaluate_gempa_gagal", gempa_id=gempa.id)
         await session.commit()
+        if berakhir := await svc.akhiri_kedaluwarsa():
+            log.info("bencana_berakhir_otomatis", jumlah=berakhir)
     log.info("evaluate_pending_done", jumlah=len(evaluated))
     return evaluated

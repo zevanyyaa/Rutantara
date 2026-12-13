@@ -91,10 +91,8 @@ class Settings(BaseSettings):
     fdsn_request_delay: float = 0.5
     isc_enabled: bool = True
     usgs_enabled: bool = True
-    emsc_enabled: bool = True
     isc_url: str = "https://www.isc.ac.uk/fdsnws/event/1/query"
     usgs_url: str = "https://earthquake.usgs.gov/fdsnws/event/1/query"
-    emsc_url: str = "https://www.seismicportal.eu/fdsnws/event/1/query"
 
     # ---------- Realtime ----------
     bmkg_enabled: bool = True
@@ -104,8 +102,6 @@ class Settings(BaseSettings):
     bmkg_poll_seconds: int = 45
     usgs_feed_url: str = "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/all_hour.geojson"
     usgs_feed_poll_seconds: int = 60
-    emsc_ws_url: str = "wss://www.seismicportal.eu/standing_order/websocket"
-    emsc_ws_enabled: bool = True
     realtime_fdsn_enabled: bool = True
     realtime_fdsn_interval_seconds: int = 60
     realtime_fdsn_lookback_hours: int = 24
@@ -170,6 +166,38 @@ class Settings(BaseSettings):
     overpass_fallback_url: str = "https://overpass.kumi.systems/api/interpreter"
     overpass_enabled: bool = True
     overpass_timeout: int = 30
+
+    # ---------- Ruang terbuka OSM (rute gempa) ----------
+    # Radius pencarian ruang terbuka & bangunan di sekitar titik pengguna.
+    open_area_radius_m: int = Field(default=800, ge=100, le=3000)
+    # Bangunan dianggap "tinggi" bila >= tinggi ini (m) atau >= jumlah lantai ini.
+    open_area_high_building_m: float = 12.0
+    open_area_high_building_levels: float = 4.0
+    # Asumsi tinggi per lantai bila tag height tidak ada.
+    open_area_meter_per_level: float = 3.0
+    open_area_default_levels: float = 2.0
+    # Faktor keamanan: jarak ruang terbuka ke bangunan tinggi harus >= faktor x tinggi.
+    open_area_safety_factor: float = 1.5
+    # Jumlah lokasi teratas yang dikembalikan.
+    open_area_top_n: int = Field(default=3, ge=1, le=10)
+    # Batas minimal luas ruang terbuka agar layak dipertimbangkan (m2).
+    open_area_min_m2: float = 50.0
+    # Penalti untuk jembatan/flyover/jalur listrik di dekat ruang terbuka.
+    open_area_penalty_bridge: float = 0.25
+    open_area_penalty_powerline: float = 0.20
+    # Cache data OSM (graph + fitur) dalam detik.
+    open_area_cache_ttl_seconds: int = Field(default=86400, ge=300)
+    open_area_cache_dir: str = "backend/data/osm/cache"
+    open_area_osm_enabled: bool = True
+    # Endpoint Overpass tambahan (dipisah koma) yang dicoba bila utama gagal.
+    # Endpoint dengan elements kosong / HTML error otomatis dilewati.
+    open_area_overpass_endpoints: str = (
+        "https://overpass-api.de/api/interpreter,"
+        "https://maps.mail.ru/osm/tools/overpass/api/interpreter,"
+        "https://overpass.osm.ch/api/interpreter,"
+        "https://overpass.kumi.systems/api/interpreter"
+    )
+    open_area_overpass_timeout: int = Field(default=30, ge=10, le=180)
 
     # ---------- Alert ----------
     alert_throttle_seconds: int = 120

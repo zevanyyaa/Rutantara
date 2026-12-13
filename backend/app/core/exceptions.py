@@ -51,6 +51,11 @@ class ConflictError(RutantaraError):
     kode = "konflik"
 
 
+class TidakTersediaError(RutantaraError):
+    status_code = 503
+    kode = "tidak_tersedia"
+
+
 class ConfigError(RutantaraError):
     status_code = 500
     kode = "konfigurasi"

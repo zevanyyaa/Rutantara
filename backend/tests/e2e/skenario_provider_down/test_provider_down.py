@@ -18,7 +18,7 @@ async def test_geo_filter_and_dedup_resilient():
     raws = [
         RawEvent(sumber="USGS", waktu_utc=datetime(2024, 1, 1, tzinfo=UTC),
                  lat=-0.9, lon=119.8, magnitudo=6.1, lokasi="Palu, Indonesia"),
-        RawEvent(sumber="EMSC", waktu_utc=datetime(2024, 1, 1, 0, 0, 5, tzinfo=UTC),
+        RawEvent(sumber="BMKG", waktu_utc=datetime(2024, 1, 1, 0, 0, 5, tzinfo=UTC),
                  lat=-0.9, lon=119.8, magnitudo=6.0, lokasi="Sulawesi, Indonesia"),
         # di luar Indonesia
         RawEvent(sumber="USGS", waktu_utc=datetime(2024, 1, 1, tzinfo=UTC),
@@ -52,5 +52,5 @@ async def test_sumber_status_shows_unknown_when_no_data(client):
     r = await client.get("/api/v1/sumber/status")
     assert r.status_code == 200
     data = r.json()
-    assert len(data) == 4
+    assert len(data) == 3
     assert all("status" in s for s in data)

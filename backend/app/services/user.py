@@ -2,15 +2,30 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.domain.disaster.impact import bencana_terdekat, radius_terdampak
 from app.domain.disaster.tsunami_eta import eta_ke_titik
 from app.domain.geo.coastline import approx_distance_coast_km, is_coastal
+from app.models.keluarga import AnggotaKeluarga, LokasiKeluarga
 from app.models.user import User
 from app.repositories.bencana import BencanaRepository
+from app.repositories.keluarga import KeluargaRepository
 from app.repositories.user import UserRepository
 from app.services.routing import RoutingService
 from app.utils.geo_distance import format_jarak, haversine_km
+
+_LEVEL_SIAGA = ("besar", "darurat")
+
+
+def _aware(dt: datetime | None) -> datetime | None:
+    """SQLite mengembalikan datetime naive; samakan ke UTC agar bisa dibandingkan."""
+    if dt is None:
+        return None
+    return dt if dt.tzinfo is not None else dt.replace(tzinfo=UTC)
 
 
 class UserService:
@@ -27,11 +42,15 @@ class UserService:
         return user.is_pesisir
 
     async def status_ringkas(self, user: User) -> dict:
-        bencana = await self.bencana_repo.aktif_terbaru()
+        bencana_list = await self.bencana_repo.aktif()
+        bencana = bencana_terdekat(bencana_list, user.lat, user.lon)
         if bencana is None:
             return {
                 "status": "Tidak ada catatan aktif",
                 "status_bencana": {"level": "biasa", "pesan": "Tidak ada bencana aktif yang tercatat di Rutantara; bukan konfirmasi aman."},
+                "alert_aktif": False,
+                "alert_alasan": None,
+                "keluarga_terdampak": [],
                 "rute": None,
                 "pesisir": None,
             }
@@ -43,6 +62,18 @@ class UserService:
         pesan = "Gempa tercatat (klasifikasi internal)" if level == "biasa" else f"{level.capitalize()}: gempa M{bencana.magnitudo or 0:.1f}"
         if jarak is not None:
             pesan += f", {format_jarak(jarak)} dari Anda"
+
+        # Any active alert-level event near the user counts, not only the newest one.
+        dekat = self._bencana_dekat(user.lat, user.lon, bencana_list)
+        wilayah_saya = dekat is not None
+        keluarga = await self._keluarga_terdampak(user, bencana_list)
+        alert_aktif = wilayah_saya or bool(keluarga)
+        alasan: list[str] = []
+        if wilayah_saya:
+            alasan.append(f"Bencana aktif dalam radius {format_jarak(dekat)} dari lokasi Anda.")
+        if keluarga:
+            nama = ", ".join(keluarga[:5]) + (f" +{len(keluarga) - 5} lainnya" if len(keluarga) > 5 else "")
+            alasan.append(f"Anggota keluarga di area terdampak: {nama}.")
 
         rute = None
         if level in ("besar", "darurat") and user.lat is not None and user.lon is not None:
@@ -68,12 +99,60 @@ class UserService:
                 "jarak_km": jarak,
                 "pesan": pesan,
             },
+            "alert_aktif": alert_aktif,
+            "alert_alasan": " ".join(alasan) or None,
+            "keluarga_terdampak": keluarga,
             "rute": rute,
             "pesisir": None,
         }
 
+    async def _keluarga_terdampak(self, user: User, bencana_list: list) -> list[str]:
+        """Nama anggota workspace keluarga yang lokasinya aktif di area bencana siaga."""
+        if not bencana_list:
+            return []
+        workspaces = await KeluargaRepository(self.session).list_for_user(user.id)
+        if not workspaces:
+            return []
+        # execute() (bukan scalars()) agar tiap baris berupa tuple
+        # (LokasiKeluarga, AnggotaKeluarga) yang bisa di-unpack.
+        rows = (
+            await self.session.execute(
+                select(LokasiKeluarga, AnggotaKeluarga)
+                .join(
+                    AnggotaKeluarga,
+                    (AnggotaKeluarga.user_id == LokasiKeluarga.user_id)
+                    & (AnggotaKeluarga.keluarga_id == LokasiKeluarga.keluarga_id),
+                )
+                .where(LokasiKeluarga.keluarga_id.in_([k.id for k in workspaces]))
+            )
+        ).all()
+        now = datetime.now(UTC)
+        terdampak: list[str] = []
+        for lokasi, anggota in rows:
+            if anggota.user_id == user.id:
+                continue
+            berakhir = _aware(lokasi.berakhir_pada)
+            if berakhir is not None and berakhir <= now:
+                continue
+            if self._bencana_dekat(lokasi.lat, lokasi.lon, bencana_list) is not None and anggota.nama not in terdampak:
+                terdampak.append(anggota.nama)
+        return terdampak
+
+    @staticmethod
+    def _bencana_dekat(lat: float | None, lon: float | None, bencana_list: list) -> float | None:
+        """Radius (km) of the first active alert-level event covering (lat, lon), else None."""
+        if lat is None or lon is None:
+            return None
+        for b in bencana_list:
+            if b.lat is None or b.lon is None or b.level not in _LEVEL_SIAGA:
+                continue
+            radius = b.radius_terdampak_km or radius_terdampak(b.magnitudo or 0.0)
+            if haversine_km(b.lat, b.lon, lat, lon) <= radius:
+                return radius
+        return None
+
     async def pesisir_status(self, user: User) -> dict:
-        bencana = await self.bencana_repo.aktif_terbaru()
+        bencana = await self.bencana_repo.aktif_dekat(user.lat, user.lon)
         is_pesisir = user.is_pesisir
         if user.lat is not None and user.lon is not None:
             is_pesisir = is_coastal(user.lon, user.lat)

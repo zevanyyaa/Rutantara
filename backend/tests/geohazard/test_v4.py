@@ -8,35 +8,28 @@ import sqlite3
 import tempfile
 import time
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 import httpx
 from pydantic import SecretStr
 from app.domain.geohazard.service import GeoService, FeedError
 from app.domain.geohazard.magma_sync import sync_magma
 from app.domain.geohazard.cache import DiskCache
 from app.domain.geohazard import observatory as o, normalize as n
-from fixtures import BMKG_URLS, USGS, BMKG, CAP, MAPPING, magma_response
+from fixtures import BMKG_URLS, USGS, BMKG, MAPPING, magma_response
 
-EMSC=b'#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName\nxyz|2026-12-11T00:00:00|-6.4|106.8|20|EMSC|RTS|||mb|4.2|EMSC|UJI EMSC'
 STATIONS=b'#Network|Station|Latitude|Longitude|Elevation|SiteName|StartTime|EndTime\nZZ|TEST|-6.4|106.8|10|Fixture|2000-01-01T00:00:00|'
 
 class ObservatoryTests(unittest.TestCase):
-    def test_emsc_text(self):
-        a=o.emsc_text(EMSC)[0];self.assertEqual((a['lat'],a['lon'],a['magnitude']),(-6.4,106.8,4.2));self.assertEqual(a['time'],'2026-12-11T00:00:00+00:00')
-    def test_emsc_empty(self):self.assertEqual(o.emsc_text(b''),[])
-    def test_emsc_bad_response(self):
-        with self.assertRaises(ValueError):o.emsc_text(b'<html>error</html>')
     def test_station_text(self):
         a=o.station_text(STATIONS)[0];self.assertEqual(a['id'],'ZZ.TEST');self.assertIsNone(a['end'])
     def test_station_region(self):
         with self.assertRaises(ValueError):o.station_text(STATIONS.replace(b'-6.4',b'82'))
     def test_mutual_unique(self):
-        a=n.usgs(USGS)[0];b={**a,'id':'emsc:1','magnitude':a['magnitude']+0.1,'lon':a['lon']+0.1};r=o.compare([a],[b]);self.assertEqual(r['matched'],1);self.assertGreater(r['pairs'][0]['delta_km'],0)
+        a=n.usgs(USGS)[0];b={**a,'id':'bmkg:1','magnitude':a['magnitude']+0.1,'lon':a['lon']+0.1};r=o.compare([a],[b]);self.assertEqual(r['matched'],1);self.assertGreater(r['pairs'][0]['delta_km'],0)
     def test_ambiguous(self):
-        a=n.usgs(USGS)[0];b={**a,'id':'emsc:1'};r=o.compare([a],[b,{**b,'id':'emsc:2'}]);self.assertEqual(r['matched'],0);self.assertEqual(r['ambiguous_left'],1)
+        a=n.usgs(USGS)[0];b={**a,'id':'bmkg:1'};r=o.compare([a],[b,{**b,'id':'bmkg:2'}]);self.assertEqual(r['matched'],0);self.assertEqual(r['ambiguous_left'],1)
     def test_not_match_far(self):
         a=n.usgs(USGS)[0];self.assertEqual(o.compare([a],[{**a,'id':'x','lon':120}])['matched'],0)
     def test_not_match_time(self):
@@ -90,8 +83,6 @@ class CacheTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(FeedError):await a.bearer()
     async def test_singleflight(self):
         a=self.service(self.good);await asyncio.gather(*[a.bmkg('latest') for _ in range(25)]);self.assertEqual(self.calls,1)
-    async def test_empty_emsc(self):
-        a=self.service(lambda r:httpx.Response(204));self.assertEqual((await a.emsc())['data'],[])
     async def test_station_metadata_query(self):
         def handler(r):
             self.assertEqual(r.url.host,'service.earthscope.org');self.assertEqual(r.url.params['level'],'station');self.assertEqual(r.url.params['includerestricted'],'false');self.assertNotIn('authorization',r.headers);return httpx.Response(200,content=STATIONS)

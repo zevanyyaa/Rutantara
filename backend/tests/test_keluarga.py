@@ -222,3 +222,9 @@ async def test_kode_undangan_salah(client):
         headers=_headers(user),
     )
     assert r.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_reset_password_tanpa_smtp_jujur(client):
+    r = await client.post("/api/v1/auth/reset", json={"email": "siapa@contoh.id"})
+    assert r.status_code == 503, r.text

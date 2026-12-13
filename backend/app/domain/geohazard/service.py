@@ -9,14 +9,15 @@ import json
 import hashlib
 import logging
 import math
+import os
 import re
 import sqlite3
+import tempfile
 import time
 from collections import OrderedDict
 from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 import httpx
 
@@ -132,11 +133,14 @@ class GeoService:
         except (OSError, ValueError):
             return {}, 'Konfigurasi MAGMA tidak valid.'
 
+    # Read timeout for upstream calls; one-off batch jobs may raise it.
+    upstream_timeout = 8.0
+
     async def request(self, method, url, *, params=None, json_body=None, form=None, headers=None, max_bytes=4_000_000):
         try:
             async with self.io:
-                async with asyncio.timeout(12):
-                    async with httpx.AsyncClient(timeout=httpx.Timeout(8.0, connect=4.0), follow_redirects=False,
+                async with asyncio.timeout(self.upstream_timeout + 4):
+                    async with httpx.AsyncClient(timeout=httpx.Timeout(self.upstream_timeout, connect=4.0), follow_redirects=False,
                                                   transport=self.transport, trust_env=False) as client:
                         async with client.stream(method, url, params=params, json=json_body, data=form, headers=headers) as r:
                             if r.status_code in (401,403):
@@ -240,15 +244,6 @@ class GeoService:
             return n.usgs(await self.json(USGS_QUERY, params=p))
         return await self.cached('usgs', fetch, 120)
 
-    async def emsc(self):
-        async def fetch():
-            now=datetime.now(UTC)
-            params=dict(format='text',nodata=204,starttime=(now-timedelta(days=7)).strftime('%Y-%m-%dT%H:%M:%S'),
-                        endtime=now.strftime('%Y-%m-%dT%H:%M:%S'),minmagnitude=2.5,orderby='time',limit=1000,**obs.BBOX)
-            raw,_=await self.request('GET',obs.EMSC_QUERY,params=params)
-            return obs.emsc_text(raw)
-        return await self.cached('emsc',fetch,120)
-
     async def stations(self):
         async def fetch():
             now=datetime.now(UTC)
@@ -267,9 +262,10 @@ class GeoService:
         return await self.cached('usgs-detail:'+event_id,fetch,600,86400)
 
     async def comparison(self):
-        u,e=await asyncio.gather(self.usgs(),self.emsc())
-        meta={k:{field:f.get(field) for field in ('state','fetched_at','message','cache')} for k,f in [('usgs',u),('emsc',e)]}
-        data=obs.compare(u['data'],e['data']) if u['data'] is not None and e['data'] is not None else None
+        # Cross-check the two catalogues this deployment actually ingests: USGS and BMKG.
+        u, b = await asyncio.gather(self.usgs(), self.bmkg('latest'))
+        meta={k:{field:f.get(field) for field in ('state','fetched_at','message','cache')} for k,f in [('usgs',u),('bmkg',b)]}
+        data=obs.compare(u['data'],b['data']) if u['data'] is not None and b['data'] is not None else None
         return dict(feeds=meta,data=data)
 
     async def cap(self):
@@ -298,7 +294,10 @@ class GeoService:
     def read_auth_cache(self, identity):
         try:
             info = self.auth_cache.stat()
-            if not self.auth_cache.is_file() or info.st_mode & 0o077 or info.st_size > 20_000:
+            # POSIX permission bits do not exist on Windows (st_mode is always 0o666),
+            # so only enforce the "no group/other access" rule where it is meaningful.
+            too_open = os.name != 'nt' and info.st_mode & 0o077
+            if not self.auth_cache.is_file() or too_open or info.st_size > 20_000:
                 return {}
             cached = json.loads(self.auth_cache.read_text(encoding='utf-8'))
             return cached if isinstance(cached, dict) and cached.get('identity') == identity else {}
@@ -310,10 +309,17 @@ class GeoService:
         temp = None
         try:
             self.auth_cache.parent.mkdir(parents=True, exist_ok=True)
-            with NamedTemporaryFile(mode='w', encoding='utf-8', dir=self.auth_cache.parent, delete=False) as file:
-                temp = Path(file.name)
+            # mkstemp creates the file 0o600 on POSIX; the explicit chmod keeps it
+            # private after the atomic replace. os.replace is atomic on Windows too,
+            # while Path.replace can fail when the target is momentarily open.
+            handle, name = tempfile.mkstemp(dir=self.auth_cache.parent, prefix='.magma-auth-', suffix='.tmp')
+            temp = Path(name)
+            with os.fdopen(handle, 'w', encoding='utf-8') as file:
                 json.dump(payload, file)
-            temp.replace(self.auth_cache)
+            if os.name != 'nt':
+                os.chmod(temp, 0o600)
+            os.replace(temp, self.auth_cache)
+            temp = None
         except OSError:
             raise FeedError('unavailable', 'Cache token MAGMA tidak dapat disimpan.') from None
         finally:
@@ -519,12 +525,11 @@ class GeoService:
 
     async def dashboard(self):
         tasks = {'bmkg_latest':self.bmkg('latest'),'bmkg_significant':self.bmkg('significant'),'bmkg_felt':self.bmkg('felt'),
-                 'usgs':self.usgs(),'emsc':self.emsc(),'stations':self.stations(),'magma_cap':self.cap(), **{key:self.magma(name) for name,key in DOMAINS.items()}}
+                 'usgs':self.usgs(),'stations':self.stations(),'magma_cap':self.cap(), **{key:self.magma(name) for name,key in DOMAINS.items()}}
         values, web_feeds = await asyncio.gather(asyncio.gather(*tasks.values()), self.pvmbg_web())
         return dict(generated_at=datetime.now(UTC).isoformat(), feeds={**dict(zip(tasks,values)), **web_feeds},
                     wms_layers=self.layers(), lookup_available=self.lookup_spec() is not None, cache=await self.cache_status(), magma_auth=self.token_status(),
                     coverage={'usgs':'7 hari, M≥2.5, bounding box Indonesia, maks. 1000 kejadian',
-                              'emsc':'7 hari, M≥2.5, bounding box Indonesia, maks. 1000 kejadian',
                               'stations':'Metadata EarthScope, bukan status alat langsung',
                               'bmkg':'Terbaru + 15 M≥5 + 15 dirasakan; bukan katalog lengkap',
                               'pvmbg_web':'Indeks laporan publik Badan Geologi, halaman pertama; tidak untuk navigasi atau peringatan.',

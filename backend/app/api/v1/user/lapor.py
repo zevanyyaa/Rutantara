@@ -40,13 +40,15 @@ async def checkin(
     user: User = Depends(get_current_user),
     session: AsyncSession = Depends(db_session),
 ):
-    bencana = await BencanaRepository(session).aktif_terbaru()
+    lat = body.lat if body.lat is not None else user.lat
+    lon = body.lon if body.lon is not None else user.lon
+    bencana = await BencanaRepository(session).aktif_dekat(lat, lon)
     c = await ReportService(session).checkin(
         user_id=user.id,
         status=body.status,
         pesan=body.pesan,
-        lat=body.lat if body.lat is not None else user.lat,
-        lon=body.lon if body.lon is not None else user.lon,
+        lat=lat,
+        lon=lon,
         bencana_id=bencana.id if bencana else None,
     )
     return CheckInOut.model_validate(c)

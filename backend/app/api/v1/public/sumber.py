@@ -15,7 +15,7 @@ from app.schemas.geo import SumberStatusOut
 
 router = APIRouter(tags=["sumber"])
 
-SUMBER_DEFAULT = ["ISC", "USGS", "EMSC", "BMKG"]
+SUMBER_DEFAULT = ["ISC", "USGS", "BMKG"]
 
 
 @router.get("/sumber/status", response_model=list[SumberStatusOut])

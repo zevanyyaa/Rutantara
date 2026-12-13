@@ -10,8 +10,10 @@ RT.ui.toggleTheme = function () {
   try { localStorage.setItem("rt_theme", dark ? "dark" : "light"); } catch {}
   document.querySelectorAll("[data-theme-toggle]").forEach((button) => button.setAttribute("aria-pressed", String(dark)));
 };
+// CSP has no 'unsafe-inline' for scripts, so toggles use this listener instead of onclick.
+document.addEventListener("click", (ev) => { if (ev.target.closest("[data-theme-toggle]")) RT.ui.toggleTheme(); });
 
-RT.ui.brandSVG = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h4l2.2-6 3.4 12 2.6-9 2 3h6" /></svg>`;
+RT.ui.brandSVG = `<img class="rt-logo rt-logo-light" src="/app/shared/img/logo.png?v=1" alt="" width="40" height="32" /><img class="rt-logo rt-logo-dark" src="/app/shared/img/logo-dark.png?v=1" alt="" width="40" height="32" />`;
 
 RT.ui.brandHTML = function (href) {
   return `<a href="${href || "/"}" class="rt-brand" style="text-decoration:none">
@@ -26,7 +28,7 @@ RT.ui.disclaimerHTML = function () {
 };
 
 RT.ui.creditsHTML = function () {
-  return "Sumber data: ISC, USGS, EMSC, BMKG, PVMBG/MAGMA. Rutantara &copy; 2026.";
+  return "Sumber data: ISC, USGS, BMKG, PVMBG/MAGMA. Rutantara &copy; 2026.";
 };
 
 RT.ui.footer = function (target) {
@@ -72,8 +74,7 @@ RT.ui.navbar = function (items) {
         <div class="rt-nav-preferences">
           ${RT.ui.tzSelectHTML()}
           <button class="rt-btn rt-btn-ghost rt-btn-sm" type="button" data-theme-toggle
-                  aria-label="Tema gelap" aria-pressed="${document.documentElement.classList.contains("dark")}"
-                  onclick="RT.ui.toggleTheme()">${RT.icon.get("moon")}</button>
+                  aria-label="Tema gelap" aria-pressed="${document.documentElement.classList.contains("dark")}">${RT.icon.get("moon")}</button>
         </div>
       </div>
     </div>

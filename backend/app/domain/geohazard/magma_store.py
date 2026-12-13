@@ -1,9 +1,14 @@
 """Persistent MAGMA catalog and synchronization checkpoints."""
-from contextlib import closing, contextmanager
-from datetime import datetime, timedelta, timezone
-import fcntl
 import json
 import sqlite3
+from contextlib import closing, contextmanager
+from datetime import datetime, timedelta, timezone
+
+try:  # POSIX (Linux/macOS)
+    import fcntl
+except ImportError:  # pragma: no cover - Windows
+    fcntl = None
+    import msvcrt
 
 WIB = timezone(timedelta(hours=7))
 
@@ -12,16 +17,45 @@ class MagmaStore:
     def __init__(self, path):
         self.path = path
 
+    @staticmethod
+    def _acquire(handle) -> bool:
+        """Non-blocking exclusive lock on an open handle; False if taken."""
+        if fcntl is not None:
+            try:
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError:
+                return False
+            return True
+        # Windows has no flock; lock one byte at the start of the file instead.
+        try:
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        except OSError:
+            return False
+        return True
+
+    @staticmethod
+    def _release(handle) -> None:
+        try:
+            if fcntl is not None:
+                fcntl.flock(handle, fcntl.LOCK_UN)
+            else:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        except OSError:  # pragma: no cover - lock already dropped
+            pass
+
     @contextmanager
     def worker(self):
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.with_suffix(".lock").open("a") as lock:
-            try:
-                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            except BlockingIOError:
+            if not self._acquire(lock):
                 yield False
             else:
-                yield True
+                try:
+                    yield True
+                finally:
+                    self._release(lock)
 
     @contextmanager
     def connect(self):

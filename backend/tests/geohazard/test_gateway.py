@@ -3,7 +3,6 @@ import copy
 import json
 import tempfile
 import unittest
-from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -80,7 +79,6 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
             return httpx.Response(200,content=HTML,headers={'content-type':'text/html'})
         if host=='www.bmkg.go.id':return httpx.Response(200,json=BMKG)
         if host=='earthquake.usgs.gov':return httpx.Response(200,json=USGS)
-        if host=='www.seismicportal.eu':return httpx.Response(200,content=b'#EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName\nfixture|2026-12-11T00:00:00|-6.4|106.8|20|EMSC|RTS|||mb|4.2|EMSC|UJI: EMSC')
         if host=='service.earthscope.org':return httpx.Response(200,content=b'#Network|Station|Latitude|Longitude|Elevation|SiteName|StartTime|EndTime\nZZ|TEST|-6.4|106.8|10|UJI: metadata|2000-01-01T00:00:00|')
         if path.endswith('/cap/feed'):return httpx.Response(200,content=FEED)
         if '/cap/ven/' in path:return httpx.Response(200,content=CAP)
@@ -100,7 +98,7 @@ class ServiceTests(unittest.IsolatedAsyncioTestCase):
     def config(self):
         return {'login':{'path':'/data/api/mock-login','token_path':'data.token','expires_in_path':'data.ttl','body':{'app':'$APP_ID','secret':'$SECRET_KEY'}},'endpoints':{k:{**MAPPING,'path':'/data/api/mock-'+k} for k in ['earthquake','landslide','seismic','volcano','summary']},'wms':{'path':'/data/api/public/mock-wms','layers':[{'id':'krb','name':'namespace:krb','label':'Fixture WMS'}]},'lookup':{**MAPPING,'path':'/data/api/public/mock-lookup','params':{'lat':'latitude','lon':'longitude'}}}
     async def test_dashboard_unconfigured(self):
-        s=self.svc();r=await s.dashboard();self.assertEqual(r['feeds']['magma_earthquake']['state'],'not_configured');self.assertEqual(r['feeds']['usgs']['state'],'ok');self.assertEqual(r['feeds']['magma_cap']['state'],'ok');self.assertEqual(len(self.requests),8);self.assertEqual(r['feeds']['pvmbg_web_earthquake']['state'],'ok')
+        s=self.svc();r=await s.dashboard();self.assertEqual(r['feeds']['magma_earthquake']['state'],'not_configured');self.assertEqual(r['feeds']['usgs']['state'],'ok');self.assertEqual(r['feeds']['magma_cap']['state'],'ok');self.assertEqual(len(self.requests),7);self.assertEqual(r['feeds']['pvmbg_web_earthquake']['state'],'ok')
     async def test_dashboard_auth_and_single_login(self):
         s = self.svc(self.config())
         assert (await s.dashboard())['feeds']['magma_earthquake']['state'] == 'loading'

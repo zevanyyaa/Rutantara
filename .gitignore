@@ -47,3 +47,6 @@ backend/config/magma.json
 # V4 generated public cache
 backend/data/cache/
 server.log
+
+# Runtime lock of the MAGMA sync worker
+backend/data/magma.lock

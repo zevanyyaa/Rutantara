@@ -24,10 +24,10 @@ class LiveService:
     async def can_share(self, user_id: str) -> tuple[bool, str, str | None]:
         """Cek apakah user boleh membagikan lokasi sekarang."""
         konsen = await self.users.get_konsen(user_id)
-        bencana = await self.bencana.aktif_terbaru()
+        user = await self.users.get(user_id)
+        bencana = await self.bencana.aktif_dekat(user.lat if user else None, user.lon if user else None)
         if bencana is None:
             return False, "Tidak ada bencana aktif", None
-        user = await self.users.get(user_id)
         dalam_area = True
         if user and user.lat is not None and bencana.lat is not None:
             from app.utils.geo_distance import haversine_km

@@ -32,6 +32,12 @@ class BencanaRepository:
             .limit(1)
         )
 
+    async def aktif_dekat(self, lat: float | None, lon: float | None) -> Bencana | None:
+        """Bencana aktif terdekat ke titik (terbaru bila titik tidak diketahui)."""
+        from app.domain.disaster.impact import bencana_terdekat
+
+        return bencana_terdekat(await self.aktif(), lat, lon)
+
     async def aktif_untuk_gempa(self, gempa_id: str) -> Bencana | None:
         return await self.session.scalar(
             select(Bencana).where(

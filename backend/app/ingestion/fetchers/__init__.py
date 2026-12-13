@@ -1,1 +1,1 @@
-"""Fetcher sumber data (ISC/USGS/EMSC/BMKG)."""
+"""Fetcher sumber data (ISC/USGS/BMKG)."""

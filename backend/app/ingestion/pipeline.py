@@ -15,7 +15,7 @@ from app.core.events import EV_GEMPA_BARU, EV_GEMPA_UPDATE, bus
 from app.domain.geo.wilayah import classify
 from app.ingestion.dedup import dedup_events
 from app.ingestion.fetchers.bmkg import BMKGFetcher
-from app.ingestion.fetchers.fdsn import EMSCFetcher, ISCFetcher, USGSFetcher
+from app.ingestion.fetchers.fdsn import ISCFetcher, USGSFetcher
 from app.ingestion.fetchers.usgs_feed import USGSFeedFetcher
 from app.ingestion.geo_filter import filter_events
 from app.ingestion.normalize import NormalizedEvent, RawEvent, normalize_event
@@ -44,8 +44,6 @@ def get_fetcher(sumber: str):
             return ISCFetcher()
         case "USGS":
             return USGSFetcher()
-        case "EMSC":
-            return EMSCFetcher()
         case "BMKG":
             return BMKGFetcher()
         case "USGS_FEED":
@@ -172,14 +170,14 @@ async def run_usgs_feed_realtime(session: AsyncSession) -> PipelineResult:
 
 
 async def run_fdsn_realtime(session: AsyncSession, lookback_hours: int = 24) -> list[PipelineResult]:
-    """Realtime FDSN (USGS & EMSC) sesuai flag enabled di pengaturan."""
+    """Realtime FDSN (USGS) sesuai flag enabled di pengaturan."""
     from datetime import UTC, datetime, timedelta
 
     s = get_settings()
     end = datetime.now(UTC)
     start = end - timedelta(hours=lookback_hours)
     results: list[PipelineResult] = []
-    for sumber, aktif in (("USGS", s.usgs_enabled), ("EMSC", s.emsc_enabled)):
+    for sumber, aktif in (("USGS", s.usgs_enabled),):
         if not aktif:
             continue
         res = await run_historical_fetch(session, sumber, start, end)

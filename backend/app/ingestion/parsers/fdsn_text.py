@@ -1,4 +1,4 @@
-"""Parser respons FDSN format=text (ISC/USGS/EMSC).
+"""Parser respons FDSN format=text (ISC/USGS).
 
 Format: kolom dipisah "|", header diawali "#".
 EventID|Time|Latitude|Longitude|Depth/km|Author|Catalog|Contributor|ContributorID|MagType|Magnitude|MagAuthor|EventLocationName

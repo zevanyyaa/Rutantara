@@ -178,6 +178,14 @@ async def root():
     }
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    icon = _frontend / "pwa" / "assets" / "favicon.ico"
+    if not icon.is_file():
+        raise HTTPException(status_code=404)
+    return FileResponse(icon, media_type="image/x-icon", headers={"Cache-Control": "public, max-age=86400"})
+
+
 # Static frontend (opsional). Di produksi biasanya di-serve Nginx.
 @app.get("/sw.js", include_in_schema=False)
 async def service_worker():

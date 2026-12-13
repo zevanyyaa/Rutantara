@@ -12,16 +12,15 @@ from enum import Enum
 class Sumber(str, Enum):
     ISC = "ISC"
     USGS = "USGS"
-    EMSC = "EMSC"
     BMKG = "BMKG"
 
     @classmethod
     def historis_priority(cls) -> list[str]:
-        return [cls.ISC.value, cls.USGS.value, cls.EMSC.value]
+        return [cls.ISC.value, cls.USGS.value]
 
     @classmethod
     def realtime_priority(cls) -> list[str]:
-        return [cls.BMKG.value, cls.EMSC.value, cls.USGS.value]
+        return [cls.BMKG.value, cls.USGS.value]
 
     @classmethod
     def priority(cls, sumber: str, realtime: bool) -> int:

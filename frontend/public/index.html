@@ -5,15 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="Rutantara — pusat pemantauan gempa, analisis geologi dan kesiapsiagaan Indonesia." />
   <title>Rutantara | Pusat Informasi Geobencana</title>
-  <link rel="icon" href="/app/pwa/assets/icon-192.png" />
   <script defer src="/app/pwa/register.js?v=4.3.0"></script>
   <link rel="manifest" href="/app/pwa/manifest.json" />
   <link rel="stylesheet" href="/app/shared/vendor/leaflet/leaflet.css" />
   <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
-  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
-  <link rel="stylesheet" href="/app/public/css/geohazard.css?v=4.3.6" />
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.4.0" />
+  <link rel="stylesheet" href="/app/public/css/geohazard.css?v=4.3.11" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
   <script src="/app/shared/vendor/leaflet/leaflet.js"></script>
+  <link rel="icon" href="/app/pwa/assets/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="icon" href="/app/pwa/assets/icon-192.png?v=3" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="/app/pwa/assets/apple-touch-icon.png?v=2" />
 </head>
 <body class="geo-page">
   <a class="rt-skip" href="#konten-utama">Lewati ke konten</a>
@@ -30,9 +32,16 @@
       </div>
       <div class="geo-hero-feature">
         <svg class="geo-contours" viewBox="0 0 440 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <g fill="none" stroke="#8fd3bf" stroke-width="1.1" opacity=".34">
+          <g class="geo-contour-lines" fill="none" stroke="#8fd3bf" stroke-width="1.1" opacity=".34">
             <path d="M-30 210C40 90 100 290 190 160S390 60 470 170"/><path d="M-30 194C40 74 100 274 190 144S390 44 470 154"/><path d="M-30 178C40 58 100 258 190 128S390 28 470 138"/><path d="M-30 162C40 42 100 242 190 112S390 12 470 122"/><path d="M-30 146C40 26 100 226 190 96S390 -4 470 106"/><path d="M-30 130C40 10 100 210 190 80S390 -20 470 90"/><path d="M-30 226C40 106 100 306 190 176S390 76 470 186"/><path d="M-30 242C40 122 100 322 190 192S390 92 470 202"/><path d="M-30 258C40 138 100 338 190 208S390 108 470 218"/><path d="M-30 274C40 154 100 354 190 224S390 124 470 234"/><path d="M-30 290C40 170 100 370 190 240S390 140 470 250"/>
-          </g><g fill="none" stroke="#c9f2d9" opacity=".5"><circle cx="265" cy="155" r="30"/><circle cx="265" cy="155" r="58"/><circle cx="265" cy="155" r="87" stroke-dasharray="3 6"/></g><circle cx="265" cy="155" r="5" fill="#b9efcf"/><path d="M15 155H110l12-12 12 20 12-58 15 100 14-69 13 19h38" stroke="#b9efcf" fill="none" stroke-width="2.4"/>
+          </g>
+          <g class="geo-ripples" fill="none" stroke="#c9f2d9">
+            <circle class="geo-ripple" cx="265" cy="155" r="30"/>
+            <circle class="geo-ripple" cx="265" cy="155" r="58"/>
+            <circle class="geo-ripple" cx="265" cy="155" r="87" stroke-dasharray="3 6"/>
+          </g>
+          <circle class="geo-epicenter" cx="265" cy="155" r="5" fill="#b9efcf"/>
+          <path class="geo-seismo-trace" d="M0 155H150l12-12 12 20 12-58 15 100 14-69 13 19H440H590l12-12 12 20 12-58 15 100 14-69 13 19H880H1030l12-12 12 20 12-58 15 100 14-69 13 19H1320H1470l12-12 12 20 12-58 15 100 14-69 13 19H1760H1910l12-12 12 20 12-58 15 100 14-69 13 19H2200" stroke="#b9efcf" fill="none" stroke-width="2.4"/>
         </svg>
         <section class="geo-bulletin" aria-labelledby="latest-title">
           <h2 id="latest-title">Gempa terbaru · BMKG</h2>
@@ -57,7 +66,7 @@
           <details class="geo-map-filters">
             <summary class="geo-btn" aria-label="Filter kejadian">Filter</summary>
             <div class="geo-toolbar">
-              <label class="geo-field"><span>Sumber gempa</span><select id="map-source"><option value="bmkg">BMKG</option><option value="usgs">USGS · 7 hari</option><option value="emsc">EMSC · 7 hari</option><option value="magma">PVMBG · analisis</option><option value="archive">Arsip lokal</option></select></label>
+              <label class="geo-field"><span>Sumber gempa</span><select id="map-source"><option value="bmkg">BMKG</option><option value="usgs">USGS · 7 hari</option><option value="magma">PVMBG · analisis</option><option value="archive">Arsip lokal</option></select></label>
               <label class="geo-field"><span>Magnitudo minimum</span><select id="map-mag"><option value="0">Semua</option><option value="3">≥ 3</option><option value="4">≥ 4</option><option value="5">≥ 5</option><option value="6">≥ 6</option></select></label>
               <label class="geo-field"><span>Waktu kejadian</span><select id="map-time"><option value="0">Semua tersedia</option><option value="24">24 jam terakhir</option><option value="168">7 hari terakhir</option></select></label>
               <div class="geo-map-actions"><button type="button" class="geo-btn" id="map-reset">Peta Indonesia</button></div>
@@ -123,8 +132,8 @@
       <article class="geo-kpi"><span>PVMBG · GEOLOGI</span><strong id="kpi-magma">—</strong><p>Laporan gempa / gerakan tanah yang dimuat</p><small id="kpi-magma-note">Menunggu data</small></article>
     </section>
     <section id="observatorium" class="geo-section">
-      <div class="geo-section-head"><div><h2>Observatorium &amp; kualitas katalog</h2><p>Bandingkan catatan lintas lembaga dan jelajahi jaringan instrumen. Hasil korelasi bukan asosiasi kejadian resmi.</p></div><button class="geo-btn" id="compare-load" type="button">Bandingkan USGS / EMSC</button></div>
-      <div class="geo-double geo-v4-double"><article class="geo-card"><div class="geo-card-head"><div><h3>Keselarasan USGS dan EMSC</h3></div></div><div id="compare-results" aria-live="polite" class="geo-empty">Tekan Bandingkan untuk mencari kandidat pasangan.</div><p class="geo-muted">Toleransi 45 detik, 60 km, ΔM ≤ 0,6. Pasangan ambigu tidak digabung. Sampel regional M≥2,5, maksimum 1.000 per sumber.</p></article>
+      <div class="geo-section-head"><div><h2>Observatorium &amp; kualitas katalog</h2><p>Bandingkan catatan lintas lembaga dan jelajahi jaringan instrumen. Hasil korelasi bukan asosiasi kejadian resmi.</p></div><button class="geo-btn" id="compare-load" type="button">Bandingkan USGS / BMKG</button></div>
+      <div class="geo-double geo-v4-double"><article class="geo-card"><div class="geo-card-head"><div><h3>Keselarasan USGS dan BMKG</h3></div></div><div id="compare-results" aria-live="polite" class="geo-empty">Tekan Bandingkan untuk mencari kandidat pasangan.</div><p class="geo-muted">Toleransi 45 detik, 60 km, ΔM ≤ 0,6. Pasangan ambigu tidak digabung. Sampel regional M≥2,5, maksimum 1.000 per sumber.</p></article>
       <article class="geo-card"><div class="geo-card-head"><div><span class="geo-label">FDSN / EARTHSCOPE</span><h3>Inventaris stasiun seismik</h3></div><span class="geo-status" id="station-state">Menunggu</span></div><p class="geo-muted">Metadata jaringan publik, bukan status sensor aktif, waveform, ataupun cakupan sensor BMKG lengkap.</p><div class="geo-actions"><a class="geo-link" id="station-settings" href="#map-settings">Buka pengaturan peta</a><label class="geo-field"><span>Cari stasiun / jaringan</span><input type="search" id="station-search" placeholder="Kode atau nama lokasi"></label></div><div id="station-results" class="geo-list geo-v4-stations"><div class="geo-empty">Menunggu metadata.</div></div><div class="geo-actions"><button type="button" id="station-more" class="geo-btn" hidden>Muat lebih banyak</button><a class="geo-link" href="https://service.earthscope.org/fdsnws/station/docs/1/" target="_blank" rel="noopener noreferrer">EarthScope / FDSN ↗</a></div></article></div>
     </section>
     <section id="seismik" class="geo-section">
@@ -211,10 +220,28 @@
       <div class="geo-section-head"><div><h2>Eksplorasi arsip gempa</h2><p>Katalog lokal yang sudah diimpor ke Rutantara; cakupan bergantung pada database, bukan katalog nasional yang lengkap.</p></div></div>
       <article class="geo-card"><form id="arsip-form" class="geo-archive-form" aria-describedby="archive-error"><label class="geo-field"><span>Mulai (UTC)</span><input type="date" id="f-start"></label><label class="geo-field"><span>Selesai (UTC)</span><input type="date" id="f-end"></label><label class="geo-field"><span>Min M</span><input type="number" step="0.1" min="0" max="10" id="f-minmag" placeholder="0"></label><label class="geo-field"><span>Max M</span><input type="number" step="0.1" min="0" max="10" id="f-maxmag" placeholder="10"></label><label class="geo-field"><span>Wilayah</span><select id="f-wilayah"><option value="">Semua wilayah</option><option>Sumatra</option><option>Jawa</option><option>Kalimantan</option><option>Sulawesi</option><option>Bali-Nusa Tenggara</option><option>Maluku</option><option>Papua</option><option>Laut/Lepas Pantai</option></select></label><button class="geo-btn geo-btn-primary" type="submit">Cari arsip</button></form><p class="rt-feedback" id="archive-error" data-state="error" role="status" hidden></p><div class="geo-archive-actions"><button type="button" class="geo-btn" id="archive-map" disabled>Tampilkan halaman di peta</button><a class="geo-btn" id="export-csv" aria-disabled="true">Ekspor CSV arsip</a></div><div id="arsip-hasil" class="geo-empty">Masukkan filter untuk memulai pencarian.</div><div class="geo-actions geo-pagination"><button type="button" class="geo-btn" id="archive-prev" disabled>← Sebelumnya</button><span id="archive-page" class="geo-muted">Halaman —</span><button type="button" class="geo-btn" id="archive-next" disabled>Berikutnya →</button></div></article>
     </section>
-    <section id="siaga" class="geo-section"><div class="geo-section-head"><div><h2>Siap sebelum keadaan darurat</h2><p>Gunakan informasi untuk persiapan. Dalam situasi darurat, utamakan instruksi petugas dan kondisi lapangan.</p></div></div><div class="geo-prepared-grid"><article class="geo-card"><h3>Rute menuju titik aman</h3><p>Cari jalur ke titik evakuasi terdaftar. Rute tidak menjamin keselamatan.</p><a class="geo-link" href="/app/user/rute.html">Buka pencarian rute ↗</a></article><article class="geo-card"><h3>Rencana keluarga</h3><p>Atur kontak, lokasi temu, dan koordinasi keluarga sebelum bencana.</p><a class="geo-link" href="/app/user/keluarga.html">Kelola keluarga ↗</a></article><article class="geo-card"><h3>Informasi tsunami</h3><p>Jika merasakan guncangan kuat atau lama di pesisir, segera menuju tempat tinggi sesuai arahan setempat. Jangan menunggu aplikasi.</p><a class="geo-link" href="https://www.bmkg.go.id" target="_blank" rel="noopener">Peringatan BMKG ↗</a></article><article class="geo-card geo-checklist"><h3>Perlengkapan siaga</h3><p id="check-progress">0 dari 4 disiapkan</p><label class="geo-check"><input type="checkbox" data-check="bag"> Tas darurat</label><label class="geo-check"><input type="checkbox" data-check="contact"> Kontak keluarga</label><label class="geo-check"><input type="checkbox" data-check="route"> Kenali jalur evakuasi</label><label class="geo-check"><input type="checkbox" data-check="info"> Kanal resmi</label></article></div></section>
-    <section id="sumber" class="geo-section" tabindex="-1"><div class="geo-section-head"><div><h2>Status sumber data</h2><p>Waktu pengambilan feed berbeda dari waktu kejadian. Data kosong, gagal, atau kedaluwarsa tidak berarti kondisi aman.</p></div></div><div class="geo-card"><div id="source-list" class="geo-source-list"><div class="geo-empty">Menunggu status gateway…</div></div><p class="geo-muted geo-source-foot">BMKG: daftar terbaru, M≥5, dan dirasakan. USGS: 7 hari, M≥2,5, kotak wilayah Indonesia dan perairan sekitar, maks. 1.000 kejadian. Sumber tidak dijumlahkan menjadi total nasional karena satu kejadian dapat tercatat di beberapa katalog. MAGMA CAP: VONA/VEN, bukan peringatan tsunami. EMSC: katalog FDSN regional 7 hari; CC BY 4.0, atribusi EMSC. EarthScope: metadata jaringan dan operator stasiun. Arsip web Badan Geologi menggunakan halaman pertama indeks publik dengan cache 30 menit dan cadangan hingga 7 hari. Referensi historis tidak dianggap sebagai data live. Cek lokasi MAGMA menggunakan layer resmi. Layer peta WMS yang tersedia ditampilkan pada panel peta.</p></div><details class="geo-card geo-v4-cache"><summary>Diagnostik sinkronisasi</summary><div class="geo-card-head"><div><h3>Cache dan pembaruan</h3></div><span id="v4-cache-status" class="geo-status">Memuat</span></div><div id="v4-cache-metrics" class="geo-v4-kpis"></div><p id="v4-auth" class="geo-muted" role="status">Status autentikasi belum diketahui.</p><p class="geo-muted">Snapshot yang melewati TTL diberi label kedaluwarsa bila upstream gagal. Data lama bukan peringatan aktif. Cache disk menyimpan data publik yang telah dinormalisasi; tidak menyimpan token, lokasi GPS atau respons login.</p></details></section>
+    <section id="siaga" class="geo-section">
+      <div class="geo-section-head"><div><h2>Siap sebelum keadaan darurat</h2><p>Gunakan informasi untuk persiapan. Dalam situasi darurat, utamakan instruksi petugas dan kondisi lapangan.</p></div></div>
+      <div class="geo-prepared-grid">
+        <div class="geo-prepared-cards">
+          <article class="geo-card"><h3>Rute menuju titik aman</h3><p>Cari jalur ke titik evakuasi terdaftar. Rute tidak menjamin keselamatan.</p><a class="geo-link" href="/app/user/rute.html">Buka pencarian rute ↗</a></article>
+          <article class="geo-card"><h3>Rencana keluarga</h3><p>Atur kontak, lokasi temu, dan koordinasi keluarga sebelum bencana.</p><a class="geo-link" href="/app/user/keluarga.html">Kelola keluarga ↗</a></article>
+          <article class="geo-card"><h3>Informasi tsunami</h3><p>Jika merasakan guncangan kuat atau lama di pesisir, segera menuju tempat tinggi sesuai arahan setempat. Jangan menunggu aplikasi.</p><a class="geo-link" href="https://www.bmkg.go.id" target="_blank" rel="noopener">Peringatan BMKG ↗</a></article>
+          <article class="geo-card geo-checklist"><h3>Perlengkapan siaga</h3><p id="check-progress">0 dari 4 disiapkan</p><label class="geo-check"><input type="checkbox" data-check="bag"> Tas darurat</label><label class="geo-check"><input type="checkbox" data-check="contact"> Kontak keluarga</label><label class="geo-check"><input type="checkbox" data-check="route"> Kenali jalur evakuasi</label><label class="geo-check"><input type="checkbox" data-check="info"> Kanal resmi</label></article>
+        </div>
+        <aside class="geo-card geo-evac-panel" aria-labelledby="evac-sim-title">
+          <div class="geo-card-head">
+            <div><span class="geo-label">SIMULASI EVAKUASI</span><h3 id="evac-sim-title">Menuju titik aman</h3></div>
+            <button type="button" class="geo-btn" id="sim-toggle" aria-pressed="false" aria-controls="evac-sim">Jeda simulasi</button>
+          </div>
+          <div id="evac-sim" class="geo-evac-sim" role="img" aria-label="Peta simulasi rute evakuasi dari lokasi Anda menuju titik aman"></div>
+          <p class="geo-muted geo-evac-note">Simulasi ilustratif dengan geometri jalan OSRM, bukan rute resmi. Ikuti arahan petugas dan kondisi lapangan. <a class="geo-link" href="/app/user/rute.html">Buka pencarian rute ↗</a></p>
+        </aside>
+      </div>
+    </section>
+    <section id="sumber" class="geo-section" tabindex="-1"><div class="geo-section-head"><div><h2>Status sumber data</h2><p>Waktu pengambilan feed berbeda dari waktu kejadian. Data kosong, gagal, atau kedaluwarsa tidak berarti kondisi aman.</p></div></div><div class="geo-card"><div id="source-list" class="geo-source-list"><div class="geo-empty">Menunggu status gateway…</div></div><p class="geo-muted geo-source-foot">BMKG: daftar terbaru, M≥5, dan dirasakan. USGS: 7 hari, M≥2,5, kotak wilayah Indonesia dan perairan sekitar, maks. 1.000 kejadian. Sumber tidak dijumlahkan menjadi total nasional karena satu kejadian dapat tercatat di beberapa katalog. MAGMA CAP: VONA/VEN, bukan peringatan tsunami. EarthScope: metadata jaringan dan operator stasiun. Arsip web Badan Geologi menggunakan halaman pertama indeks publik dengan cache 30 menit dan cadangan hingga 7 hari. Referensi historis tidak dianggap sebagai data live. Cek lokasi MAGMA menggunakan layer resmi. Layer peta WMS yang tersedia ditampilkan pada panel peta.</p></div><details class="geo-card geo-v4-cache"><summary>Diagnostik sinkronisasi</summary><div class="geo-card-head"><div><h3>Cache dan pembaruan</h3></div><span id="v4-cache-status" class="geo-status">Memuat</span></div><div id="v4-cache-metrics" class="geo-v4-kpis"></div><p id="v4-auth" class="geo-muted" role="status">Status autentikasi belum diketahui.</p><p class="geo-muted">Snapshot yang melewati TTL diberi label kedaluwarsa bila upstream gagal. Data lama bukan peringatan aktif. Cache disk menyimpan data publik yang telah dinormalisasi; tidak menyimpan token, lokasi GPS atau respons login.</p></details></section>
   </main>
-  <footer class="geo-footer"><div class="geo-wrap"><div><strong>Rutantara</strong><p>Informasi geobencana &amp; kesiapsiagaan Indonesia.</p></div><div><a href="#peta">Peta</a><a href="#observatorium">Observatorium</a><a href="#seismik">Seismik</a><a href="#geologi">Geologi</a><a href="#arsip">Arsip</a></div><p>Data: BMKG · USGS · PVMBG/MAGMA · ISC · EMSC. Bukan layanan peringatan resmi.</p></div></footer>
+  <footer class="geo-footer"><div class="geo-wrap"><div><strong>Rutantara</strong><p>Informasi geobencana &amp; kesiapsiagaan Indonesia.</p></div><div><a href="#peta">Peta</a><a href="#observatorium">Observatorium</a><a href="#seismik">Seismik</a><a href="#geologi">Geologi</a><a href="#arsip">Arsip</a></div><p>Data: BMKG · USGS · PVMBG/MAGMA · ISC. Bukan layanan peringatan resmi.</p></div></footer>
   <dialog id="zone-dialog" class="geo-dialog rt-confirm" aria-labelledby="zone-dialog-title" aria-describedby="zone-dialog-copy">
     <h2 id="zone-dialog-title">Kirim koordinat ke MAGMA?</h2>
     <p id="zone-dialog-copy"></p>
@@ -224,6 +251,6 @@
     </form>
   </dialog>
   <dialog id="event-dialog" class="geo-dialog" aria-labelledby="event-title"><div class="geo-dialog-header"><span class="geo-label" id="detail-source">DETAIL KEJADIAN</span><button class="geo-btn" id="detail-close" type="button" aria-label="Tutup detail">Tutup ×</button></div><div id="event-detail"></div></dialog>
-  <script src="/app/shared/js/core/api.js"></script><script src="/app/shared/js/utils/format.js?v=4.3.0"></script><script src="/app/shared/js/map/map.js"></script><script src="/app/shared/js/ui/icons.js"></script><script src="/app/shared/js/ui/layout.js?v=4.3.0"></script><script src="/app/shared/vendor/chart.umd.min.js"></script><script src="/app/public/js/index.js?v=4.3.6"></script>
+  <script src="/app/shared/js/core/api.js"></script><script src="/app/shared/js/utils/format.js?v=4.3.0"></script><script src="/app/shared/js/map/map.js"></script><script src="/app/shared/js/ui/icons.js"></script><script src="/app/shared/js/ui/layout.js?v=4.4.1"></script><script src="/app/shared/vendor/chart.umd.min.js"></script><script src="/app/public/js/index.js?v=4.3.15"></script>
 </body>
 </html>

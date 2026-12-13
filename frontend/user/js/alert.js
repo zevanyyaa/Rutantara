@@ -41,21 +41,43 @@ function urlBase64ToUint8Array(base64String) {
 // Mode darurat fullscreen
 RT.uitriggerDarurat = function (sb) {
   if (document.getElementById("darurat-fs")) return;
+  // alasan includes family member names typed by users: escape before innerHTML.
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const div = document.createElement("div");
   div.id = "darurat-fs";
   div.className = "darurat-fullscreen";
   div.innerHTML = `
-    <div style="font-size:28px;font-weight:900;color:#b42318">${RT.icon.get("alert", 26)} DARURAT</div>
-    <div style="font-size:20px;font-weight:700">${sb.judul || "Gempa besar"}</div>
-    <div>${sb.pesan || ""}</div>
-    <ul style="text-align:left;max-width:340px">
-      <li>Lindungi kepala, menjauhi bangunan & kaca.</li>
-      <li>Jika di pesisir, segera menuju tempat tinggi.</li>
-      <li>Ikuti arahan BMKG & petugas.</li>
-    </ul>
-    <a class="rt-btn rt-btn-primary" href="/app/user/rute.html">${RT.icon.get("route")} Rute evakuasi</a>
-    <a class="rt-btn rt-btn-danger" href="tel:112">${RT.icon.get("phone")} Hubungi 112</a>
-    <button class="rt-btn" onclick="this.parentElement.remove()">Tutup</button>
+    <div class="darurat-badge">${RT.icon.get("alert", 18)} DARURAT</div>
+    <div class="darurat-judul">${esc(sb.judul || "Gempa besar")}</div>
+    <div class="darurat-pesan">${esc(sb.pesan)}${sb.alasan ? `<br><strong>${esc(sb.alasan)}</strong>` : ""}</div>
+    <div class="darurat-actions">
+      <a class="rt-btn rt-btn-primary" href="/app/user/rute.html">${RT.icon.get("route")} Rute evakuasi</a>
+      <a class="rt-btn rt-btn-danger" href="tel:112">${RT.icon.get("phone")} Hubungi 112</a>
+      <button class="rt-btn" type="button" data-tutup>Tutup</button>
+    </div>
+    <div class="darurat-guide">
+      <section>
+        <h3>Yang harus dilakukan</h3>
+        <ol>
+          <li>Lindungi kepala & leher, berlindung di bawah meja kokoh.</li>
+          <li>Jauhi jendela, kaca, dan bangunan rapuh.</li>
+          <li>Matikan kompor/listrik bila aman dilakukan.</li>
+          <li>Jika di pesisir, segera menuju tempat tinggi menjauhi pantai.</li>
+          <li>Ikuti arahan BMKG & petugas; jangan kembali sebelum dinyatakan aman.</li>
+        </ol>
+      </section>
+      <section>
+        <h3>Yang harus dibawa</h3>
+        <ol>
+          <li>Tas darurat: air minum, makanan, dan obat pribadi.</li>
+          <li>Senter, radio baterai, powerbank, dan kabel pengisi.</li>
+          <li>Dokumen penting serta daftar kontak darurat.</li>
+          <li>Pakaian hangat, masker, dan perlengkapan kebersihan.</li>
+          <li>Kunci, dompet, dan barang berharga yang mudah dibawa.</li>
+        </ol>
+      </section>
+    </div>
   `;
+  div.querySelector("[data-tutup]").addEventListener("click", () => div.remove());
   document.body.appendChild(div);
 };

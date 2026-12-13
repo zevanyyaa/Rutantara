@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import os
 from datetime import date, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -48,7 +49,9 @@ async def test_login_query_is_private_and_token_is_reused(settings, caplog):
     assert calls[0].content == b""
     assert "test-secret" not in caplog.text
     assert "test-bearer" not in json.dumps(service.token_status())
-    assert service.auth_cache.stat().st_mode & 0o077 == 0
+    # POSIX permission bits are not modelled on Windows (st_mode is always 0o666).
+    if os.name != "nt":
+        assert service.auth_cache.stat().st_mode & 0o077 == 0
     restarted = GeoService(settings, httpx.MockTransport(respond))
     assert await restarted.bearer() == "test-bearer"
     assert len(calls) == 1

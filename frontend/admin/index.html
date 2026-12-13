@@ -6,21 +6,20 @@
   <title>Admin — Rutantara</title>
   <link rel="stylesheet" href="/app/shared/vendor/leaflet/leaflet.css" />
   <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
-  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.4.0" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
-  <link rel="stylesheet" href="/app/shared/css/admin.css?v=4.3.1" media="screen" />
+  <link rel="stylesheet" href="/app/shared/css/admin.css?v=4.4.2" media="screen" />
   <script src="/app/shared/vendor/leaflet/leaflet.js"></script>
   <script src="/app/shared/vendor/chart.umd.min.js"></script>
+  <link rel="icon" href="/app/pwa/assets/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="icon" href="/app/pwa/assets/icon-192.png?v=3" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="/app/pwa/assets/apple-touch-icon.png?v=2" />
 </head>
 <body class="rt-admin">
   <div class="rt-layout">
     <aside class="rt-sidebar" id="sidebar">
       <div class="rt-brand">
-        <span class="rt-brand-mark">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M2 12h4l2.2-6 3.4 12 2.6-9 2 3h6" />
-          </svg>
-        </span>
+        <span class="rt-brand-mark"><img class="rt-logo" src="/app/shared/img/logo-dark.png?v=1" alt="" width="40" height="32" /></span>
         <span>Rutantara<small class="rt-staff-label">Ruang petugas</small></span>
       </div>
       <nav id="menu" aria-label="Navigasi petugas" style="display:flex;flex-direction:column;gap:2px"></nav>
@@ -42,7 +41,7 @@
         </div>
         <div class="rt-row rt-topbar-controls">
           <div id="admin-timezone"></div>
-          <button class="rt-btn rt-btn-ghost rt-btn-sm" onclick="RT.ui.toggleTheme()" data-theme-toggle aria-pressed="false" aria-label="Tema gelap"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
+          <button class="rt-btn rt-btn-ghost rt-btn-sm" data-theme-toggle aria-pressed="false" aria-label="Tema gelap"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
           <div class="rt-row rt-topbar-account">
             <div class="rt-avatar" id="whoami-avatar">A</div>
             <div id="whoami" style="line-height:1.2"></div>
@@ -59,7 +58,7 @@
   <script src="/app/shared/js/map/map.js"></script>
   <script src="/app/shared/js/core/sse.js"></script>
   <script src="/app/shared/js/ui/icons.js"></script>
-<script src="/app/shared/js/ui/layout.js?v=4.3.0"></script>
+<script src="/app/shared/js/ui/layout.js?v=4.4.1"></script>
   <script src="/app/admin/js/shell.js?v=4.3.1"></script>
 </body>
 </html>

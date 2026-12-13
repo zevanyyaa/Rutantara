@@ -34,15 +34,25 @@ async function load() {
   } catch (e) { RT.fmt.toast(e.message, "error"); }
 }
 
-document.getElementById("btn-lokasi").addEventListener("click", () => {
-  navigator.geolocation.getCurrentPosition(
-    (p) => {
-      document.getElementById("lat").value = p.coords.latitude;
-      document.getElementById("lon").value = p.coords.longitude;
-      RT.fmt.toast("Koordinat terisi", "sukses");
-    },
-    (e) => RT.fmt.toast("Gagal lokasi: " + e.message, "error")
-  );
+document.getElementById("btn-lokasi").addEventListener("click", async () => {
+  if (!navigator.geolocation) { RT.fmt.toast("Perangkat tidak mendukung geolokasi", "error"); return; }
+  const btn = document.getElementById("btn-lokasi");
+  const finish = RT.ui.pending(btn);
+  try {
+    const pos = await new Promise((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(
+        resolve,
+        (e) => reject(new Error(e.message || "izin lokasi ditolak")),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      )
+    );
+    document.getElementById("lat").value = pos.coords.latitude;
+    document.getElementById("lon").value = pos.coords.longitude;
+    const u = await RT.api.put("/user/me", { lat: pos.coords.latitude, lon: pos.coords.longitude });
+    RT.store.user = u;
+    RT.fmt.toast("Checkpoint utama disimpan. Alert wilayah dan rute memakai titik ini.", "sukses");
+  } catch (e) { RT.fmt.toast("Gagal menyimpan lokasi: " + e.message, "error"); }
+  finally { finish(); }
 });
 
 document.getElementById("form-profil").addEventListener("submit", async (ev) => {

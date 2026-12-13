@@ -17,7 +17,8 @@ VAR_START = date(2015, 5, 1)
 def last_page(payload, page, *, flat=False):
     meta = payload if flat else n.at(payload, "meta")
     current, last = n.at(meta, "current_page"), n.at(meta, "last_page")
-    if type(current) is not int or type(last) is not int or current != page or last < 1:
+    # An empty window comes back as current_page 1, last_page 0: that is a complete, empty result.
+    if type(current) is not int or type(last) is not int or current != page or last < 0:
         raise FeedError("invalid_response", "Metadata halaman MAGMA tidak sesuai dokumentasi.")
     return current >= last
 
@@ -84,7 +85,7 @@ async def volcano_batch(service, spec, state, today, heads):
     start = cursor.get("start") or (
         max(VAR_START, min(today, date.fromisoformat(through)) - OVERLAP) if through else VAR_START
     ).isoformat()
-    end = cursor.get("end") or today.isoformat()
+    end = cursor.get("end") or (today - YESTERDAY).isoformat()  # VAR filter rejects end_date >= today
     payload = await service.magma_json(spec["path"] + "/filter",
                                        {"code": code, "start_date": start, "end_date": end, "page": page})
     complete = last_page(payload, page, flat=True)

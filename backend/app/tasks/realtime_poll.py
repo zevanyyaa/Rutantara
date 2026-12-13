@@ -63,7 +63,7 @@ async def poll_all_realtime() -> dict:
     except Exception as e:  # noqa: BLE001
         log.exception("poll_usgs_feed_gagal")
         out["usgs_feed"] = {"error": str(e)}
-    if s.realtime_fdsn_enabled and (s.usgs_enabled or s.emsc_enabled):
+    if s.realtime_fdsn_enabled and s.usgs_enabled:
         try:
             out["fdsn"] = await poll_fdsn_realtime()
         except Exception as e:  # noqa: BLE001

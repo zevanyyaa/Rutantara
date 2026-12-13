@@ -1,12 +1,12 @@
 // Service worker Rutantara: offline cache + push.
-const CACHE = "rutantara-v4.3.6";
+const CACHE = "rutantara-v4.3.18";
 const PRECACHE = [
   "/",
   "/app/public/index.html",
   "/app/pwa/register.js?v=4.3.0",
-  "/app/public/css/geohazard.css?v=4.3.6",
-  "/app/public/js/index.js?v=4.3.6",
-  "/app/shared/css/app.build.css?v=4.3.1",
+  "/app/public/css/geohazard.css?v=4.3.11",
+  "/app/public/js/index.js?v=4.3.15",
+  "/app/shared/css/app.build.css?v=4.4.0",
   "/app/shared/css/print.css",
   "/app/shared/js/ui/icons.js",
   "/app/public/login.html",
@@ -18,7 +18,7 @@ const PRECACHE = [
   "/app/shared/js/core/api.js",
   "/app/shared/js/utils/format.js?v=4.3.0",
   "/app/shared/js/map/map.js",
-  "/app/shared/js/ui/layout.js?v=4.3.0",
+  "/app/shared/js/ui/layout.js?v=4.4.1",
   "/app/shared/vendor/leaflet/leaflet.js",
   "/app/shared/vendor/leaflet/leaflet.css",
   "/app/shared/vendor/leaflet/images/marker-icon.png",

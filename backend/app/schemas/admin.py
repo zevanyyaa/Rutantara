@@ -116,4 +116,4 @@ class SimulasiIn(BaseModel):
 class BackfillIn(BaseModel):
     start: str
     end: str | None = None
-    sumber: list[str] = ["USGS", "EMSC"]
+    sumber: list[str] = ["USGS"]

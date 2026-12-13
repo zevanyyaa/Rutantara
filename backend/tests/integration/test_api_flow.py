@@ -83,7 +83,7 @@ async def test_public_endpoints(client):
     assert r.json()["type"] == "FeatureCollection"
     r = await client.get("/api/v1/sumber/status")
     assert r.status_code == 200
-    assert len(r.json()) == 4
+    assert len(r.json()) == 3
 
 
 async def test_admin_simulation_creates_bencana(client, db):

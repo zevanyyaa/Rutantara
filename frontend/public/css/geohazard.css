@@ -206,6 +206,16 @@
   border-radius: var(--rt-radius);
 }
 .geo-contours { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.geo-contours .geo-contour-lines { animation: geo-contour-drift 14s ease-in-out infinite alternate; }
+.geo-contours .geo-ripple { transform-box: fill-box; transform-origin: center; animation: geo-ripple 3.6s ease-out infinite; }
+.geo-contours .geo-ripple:nth-child(2) { animation-delay: -1.2s; }
+.geo-contours .geo-ripple:nth-child(3) { animation-delay: -2.4s; }
+.geo-contours .geo-epicenter { transform-box: fill-box; transform-origin: center; animation: geo-epicenter 3.6s ease-in-out infinite; }
+.geo-contours .geo-seismo-trace { transform-box: view-box; animation: geo-seismo 5s linear infinite; }
+@keyframes geo-contour-drift { from { transform: translate(0, 0); } to { transform: translate(-12px, 8px); } }
+@keyframes geo-ripple { 0% { transform: scale(.35); opacity: .85; } 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes geo-epicenter { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.6); opacity: .55; } }
+@keyframes geo-seismo { from { transform: translateX(0); } to { transform: translateX(-440px); } }
 .geo-bulletin {
   width: min(84%, 420px);
   display: grid;
@@ -320,4 +330,39 @@
 @media (prefers-reduced-motion: reduce) {
   .geo-page .geo-btn { transition: none; }
   .geo-btn:active:not(:disabled, [aria-disabled="true"], :focus-visible) { transform: none; }
+}
+
+.geo-prepared-grid { grid-template-columns: minmax(0, 1.2fr) minmax(300px, .9fr); align-items: start; }
+.geo-prepared-cards { display: grid; gap: 10px; min-width: 0; }
+.geo-prepared-cards .geo-card p { margin: 8px 0 10px; }
+.geo-evac-panel { position: sticky; top: 16px; display: grid; gap: 10px; min-width: 0; }
+.geo-evac-panel .geo-card-head { flex-wrap: wrap; gap: 10px; }
+.geo-evac-sim { inline-size: 100%; block-size: 260px; border: 1px solid var(--geo-line); border-radius: var(--rt-radius-sm); background: var(--rt-surface-warm); overflow: hidden; }
+.geo-evac-sim .leaflet-container { background: #dfe8e2; font: inherit; }
+.geo-evac-sim .geo-evac-route { animation: geo-evac-dash 1.1s linear infinite; }
+.geo-evac-sim.is-paused .geo-evac-route { animation-play-state: paused; }
+.geo-evac-tip, .geo-evac-route-label { background: rgba(12, 48, 44, .92); color: #e1f3e8; border: 0; border-radius: 5px; box-shadow: none; font: 600 11px var(--rt-font); padding: 3px 7px; }
+.geo-evac-tip::before, .geo-evac-route-label::before { display: none; }
+.geo-evac-safe-icon { display: grid; place-content: center; background: #0c6e5e; border: 0; border-radius: 50%; color: #fff; font: 700 14px var(--rt-font); box-shadow: 0 0 0 4px rgba(12, 110, 94, .25); }
+.geo-evac-walker { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
+.geo-evac-note { font-size: 12px; }
+.geo-evac-note .geo-link { display: inline-block; white-space: nowrap; }
+@keyframes geo-evac-dash { to { stroke-dashoffset: -30; } }
+@media (max-width: 760px) {
+  .geo-prepared-grid { grid-template-columns: minmax(0, 1fr); }
+  .geo-evac-panel { position: static; }
+}
+
+.geo-map-layout { grid-template-columns: minmax(0, 1fr); }
+.geo-page #map { height: clamp(420px, 48vw, 620px); }
+.geo-map-side { border-left: 0; border-top: 1px solid var(--geo-line); }
+.geo-map-list { height: auto; max-height: 380px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 8px; padding: 10px 12px; background: var(--rt-surface-warm); }
+.geo-map-list .geo-event { border: 1px solid var(--geo-line); border-radius: var(--rt-radius-sm); padding: 10px 12px; min-height: 76px; align-items: start; background: var(--geo-card); }
+.geo-map-list .geo-empty { grid-column: 1 / -1; }
+.geo-map-layout[data-view="map"] .geo-map-side { display: flex; }
+.geo-map-layout[data-view="list"] .geo-map-shell { display: none; }
+.geo-map-layout[data-view="list"] .geo-map-list { max-height: 62svh; }
+@media (max-width: 760px) {
+  .geo-map-list { grid-template-columns: minmax(0, 1fr); max-height: 340px; }
+  .geo-page #map { height: clamp(300px, 50svh, 430px); }
 }

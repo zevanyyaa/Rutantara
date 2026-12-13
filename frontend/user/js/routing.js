@@ -203,3 +203,131 @@ modeSelect.addEventListener("change", () => invalidate());
 typeSelect.addEventListener("change", () => invalidate());
 searchButton.disabled = true;
 locate(true);
+
+// =====================================================================
+// Ruang terbuka aman saat gempa (OpenStreetMap + rute jalan kaki)
+// =====================================================================
+
+const otButton = document.getElementById("btn-ruang-terbuka");
+const otFeedback = document.getElementById("ruang-terbuka-feedback");
+const otLayer = L.layerGroup().addTo(map);
+// Warna berbeda per peringkat agar mudah dibedakan di peta.
+const OT_COLORS = ["#1a7f37", "#b58900", "#a142f4"];
+const OT_WIDTHS = [6, 4, 3];
+
+function otSay(message, state = "info") {
+  otFeedback.textContent = message || "";
+  otFeedback.className = "rt-feedback" + (state && state !== "info" ? ` rt-${state}` : "");
+}
+
+function otReset() {
+  otLayer.clearLayers();
+  otSay("");
+}
+
+function otWaktu(detik) {
+  if (!Number.isFinite(detik) || detik <= 0) return "-";
+  const menit = Math.round(detik / 60);
+  return menit < 1 ? "kurang dari 1 menit" : `${menit} menit`;
+}
+
+function otLuas(m2) {
+  if (!Number.isFinite(m2) || m2 <= 0) return "-";
+  return m2 >= 10000
+    ? `${(m2 / 10000).toLocaleString("id-ID", { maximumFractionDigits: 1 })} ha`
+    : `${Math.round(m2).toLocaleString("id-ID")} m²`;
+}
+
+async function cariRuangTerbuka() {
+  if (otButton.hasAttribute("aria-busy")) return;
+  if (!from) { otSay("Tentukan titik awal lebih dahulu (GPS, profil, atau pin).", "warning"); return; }
+  const id = ++requestVersion;
+  const origin = { ...from };
+  otLayer.clearLayers();
+  const finish = RT.ui.pending(otButton, { keepFocus: true });
+  otButton.textContent = "Mencari…";
+  otSay("Mengambil data bangunan dan ruang terbuka dari OpenStreetMap…");
+  try {
+    const data = await RT.api.get(`/user/rute/ruang-terbuka?lat=${origin.lat}&lon=${origin.lon}`, { noCache: true });
+    if (id !== requestVersion) return;
+    if (!data || (data.status !== "ok" && data.status !== "sebagian") || !data.lokasi?.length) {
+      otSay(data?.pesan || "Tidak ada ruang terbuka yang dapat ditampilkan.", "warning");
+      return;
+    }
+    otSay("");
+    renderRuangTerbuka(data, origin);
+  } catch (e) {
+    if (id === requestVersion) otSay("Gagal mengambil data ruang terbuka. Coba lagi.", "error");
+  } finally {
+    if (id === requestVersion) {
+      finish();
+      otButton.textContent = "Cari ruang terbuka aman";
+    }
+  }
+}
+
+function renderRuangTerbuka(data, origin) {
+  const items = data.lokasi || [];
+  const bounds = [];
+  otLayer.clearLayers();
+
+  // Posisi pengguna.
+  L.circleMarker([origin.lat, origin.lon], { radius: 7, color: "#c0392b", weight: 2, fillColor: "#c0392b", fillOpacity: 0.9 })
+    .addTo(otLayer).bindPopup("Posisi Anda");
+  bounds.push([origin.lat, origin.lon]);
+
+  // Rute jalan kaki + titik aman, warna berbeda per peringkat.
+  const rows = items.map((item, i) => {
+    const warna = OT_COLORS[i % OT_COLORS.length];
+    const punyaRute = item.geometri?.type === "LineString" && item.geometri.coordinates?.length >= 2;
+    if (punyaRute) {
+      L.geoJSON(item.geometri, {
+        style: { color: warna, weight: OT_WIDTHS[i % OT_WIDTHS.length], opacity: 0.85 },
+      }).addTo(otLayer);
+      item.geometri.coordinates.forEach(([lon, lat]) => bounds.push([lat, lon]));
+    }
+    L.circleMarker([item.lat, item.lon], {
+      radius: 9, color: warna, weight: 2.5, fillColor: warna, fillOpacity: 0.65,
+    }).addTo(otLayer).bindPopup(
+      `<strong>${escapeText(item.nama)}</strong><br>` +
+      `${escapeText(item.label_jenis)} · ${otLuas(item.luas_m2)}<br>` +
+      (item.aman
+        ? "Jarak ke bangunan tinggi memenuhi ambang aman."
+        : "Di bawah ambang jarak aman; jauhi tepi area.") +
+      (item.jarak_rute_m != null ? `<br>Rute: ${Math.round(item.jarak_rute_m)} m · ±${otWaktu(item.durasi_detik)}` : "<br>Rute jalan tidak tersedia")
+    );
+    bounds.push([item.lat, item.lon]);
+
+    const jarakBld = item.jarak_bangunan_m != null
+      ? `${Math.round(item.jarak_bangunan_m)} m dari gedung bertingkat${item.tinggi_bangunan_m != null ? ` setinggi ±${Math.round(item.tinggi_bangunan_m)} m` : " terdekat"}`
+      : "Tidak ada bangunan tinggi terpetakan";
+    const ambang = item.jarak_aman_m != null ? ` (ambang ${Math.round(item.jarak_aman_m)} m)` : "";
+    return `
+      <div class="rt-card rt-col" style="border-left:5px solid ${warna}">
+        <strong>${i + 1}. ${escapeText(item.nama)}</strong>
+        <span class="rt-muted">${escapeText(item.label_jenis)} · ${otLuas(item.luas_m2)}</span>
+        <div class="rt-row" style="flex-wrap:wrap">
+          <span class="rt-pill">${RT.icon.get("route", 15)} ${item.jarak_rute_m != null ? RT.fmt.jarak(item.jarak_rute_m / 1000) : "tanpa rute"}</span>
+          <span class="rt-pill">${RT.icon.get("clock", 15)} ${otWaktu(item.durasi_detik)}</span>
+          <span class="rt-pill">${item.aman ? "Jarak aman ✓" : "Di bawah ambang"}</span>
+        </div>
+        <div class="rt-muted" style="font-size:13px">${jarakBld}${ambang}. Posisi ${RT.fmt.jarak(item.jarak_user_m / 1000)} dari Anda.</div>
+        ${item.alasan_penalti?.length ? `<div class="rt-muted" style="font-size:13px">Catatan: ${escapeText(item.alasan_penalti.join("; "))}</div>` : ""}
+      </div>`;
+  }).join("");
+
+  if (bounds.length > 1) map.fitBounds(L.latLngBounds(bounds), { padding: [35, 35], maxZoom: 17 });
+  else map.setView([origin.lat, origin.lon], 16);
+
+  info.innerHTML = `
+    <div class="rt-muted">${escapeText(data.pesan || "")}</div>
+    ${rows}
+    <div class="rt-card rt-col" style="border-left:5px solid var(--rt-warning,#b58900)">
+      <strong>Batasan dan disclaimer</strong>
+      <span class="rt-muted" style="font-size:13px">${escapeText(data.disclaimer || "Hasil hanya estimasi dari data OpenStreetMap.")}</span>
+    </div>
+  `;
+  info.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+otButton.addEventListener("click", cariRuangTerbuka);

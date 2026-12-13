@@ -11,8 +11,6 @@ from app.config.settings import get_settings
 class Features:
     isc: bool
     usgs: bool
-    emsc: bool
-    emsc_ws: bool
     bmkg: bool
     realtime_fdsn: bool
     osrm: bool
@@ -27,8 +25,6 @@ def load_features() -> Features:
     return Features(
         isc=s.isc_enabled,
         usgs=s.usgs_enabled,
-        emsc=s.emsc_enabled,
-        emsc_ws=s.emsc_ws_enabled,
         bmkg=s.bmkg_enabled,
         realtime_fdsn=s.realtime_fdsn_enabled,
         osrm=s.osrm_enabled,

@@ -1,7 +1,7 @@
 """Backfill historis dari katalog FDSN dengan resume.
 
 Usage:
-    python -m app.cli.backfill --start 1900-01-01 --end 2024-12-31 --sumber ISC USGS EMSC
+    python -m app.cli.backfill --start 1900-01-01 --end 2024-12-31 --sumber ISC USGS
     python -m app.cli.backfill --start 2000-01-01 --resume
 """
 
@@ -42,7 +42,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Backfill gempa historis")
     parser.add_argument("--start", default="1900-01-01")
     parser.add_argument("--end", default=None)
-    parser.add_argument("--sumber", nargs="+", default=["USGS", "EMSC"])
+    parser.add_argument("--sumber", nargs="+", default=["USGS"])
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     asyncio.run(main_async(args))

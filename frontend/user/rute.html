@@ -6,10 +6,13 @@
   <title>Jalur evakuasi — Rutantara</title>
   <link rel="stylesheet" href="/app/shared/vendor/leaflet/leaflet.css" />
   <script src="/app/shared/js/ui/theme.js?v=4.3.0"></script>
-  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.3.1" />
+  <link rel="stylesheet" href="/app/shared/css/app.build.css?v=4.4.0" />
   <link rel="stylesheet" href="/app/shared/css/print.css" media="print" />
-  <link rel="stylesheet" href="/app/shared/css/user.css?v=4.3.1" media="screen" />
+  <link rel="stylesheet" href="/app/shared/css/user.css?v=4.4.1" media="screen" />
   <script src="/app/shared/vendor/leaflet/leaflet.js"></script>
+  <link rel="icon" href="/app/pwa/assets/favicon.svg?v=2" type="image/svg+xml" />
+  <link rel="icon" href="/app/pwa/assets/icon-192.png?v=3" sizes="192x192" type="image/png" />
+  <link rel="apple-touch-icon" href="/app/pwa/assets/apple-touch-icon.png?v=2" />
 </head>
 <body>
   <a class="rt-skip" href="#konten-utama">Lewati ke konten</a>
@@ -53,6 +56,15 @@
           </label>
           <button class="rt-btn rt-btn-primary" id="btn-rute" type="button">Cari jalur</button>
         </div>
+        <section class="rt-card" aria-labelledby="gempa-title" style="border-left:5px solid var(--rt-danger,#c0392b)">
+          <h2 class="rt-h3" id="gempa-title">Sedang gempa — cari ruang terbuka</h2>
+          <p class="rt-muted" style="font-size:14px">
+            Cari ruang terbuka terdekat (taman, lapangan, alun-alun) yang jauh dari bangunan tinggi,
+            lengkap dengan rute jalan kaki. Ambang keamanan: jarak minimal 1,5&times; tinggi bangunan terdekat.
+          </p>
+          <button class="rt-btn rt-btn-primary" id="btn-ruang-terbuka" type="button">Cari ruang terbuka aman</button>
+          <p class="rt-feedback" id="ruang-terbuka-feedback" role="status" style="margin-top:8px"></p>
+        </section>
         <p id="rute-feedback" class="rt-feedback" role="status"></p>
         <div id="rute-info" class="rt-col"></div>
       </div>
@@ -71,8 +83,8 @@
   <script src="/app/shared/js/utils/format.js?v=4.3.0"></script>
   <script src="/app/shared/js/map/map.js"></script>
   <script src="/app/shared/js/ui/icons.js"></script>
-  <script src="/app/shared/js/ui/layout.js?v=4.3.0"></script>
-  <script src="/app/user/js/routing.js?v=4.3.0"></script>
+  <script src="/app/shared/js/ui/layout.js?v=4.4.1"></script>
+  <script src="/app/user/js/routing.js?v=4.4.2"></script>
 </body>
 </html>
 

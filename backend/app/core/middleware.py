@@ -55,9 +55,9 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "Cross-Origin-Opener-Policy": "same-origin",
             "Content-Security-Policy": (
                 "default-src 'self'; "
-                "img-src 'self' data: https://*.tile.openstreetmap.org https://unpkg.com; "
-                "style-src 'self' 'unsafe-inline' https://unpkg.com; "
-                "script-src 'self' 'unsafe-inline' https://unpkg.com; "
+                "img-src 'self' data: https://*.tile.openstreetmap.org; "
+                "style-src 'self' 'unsafe-inline'; "
+                "script-src 'self'; "
                 "connect-src 'self' https://*.tile.openstreetmap.org; "
                 "font-src 'self' data:; "
                 "object-src 'none'; base-uri 'self'; frame-ancestors 'self'"

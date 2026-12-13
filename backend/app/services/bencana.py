@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,8 +18,17 @@ from app.models.bencana import Bencana
 from app.models.gempa import Gempa
 from app.repositories.bencana import BencanaRepository
 from app.repositories.gempa import GempaRepository
+from app.utils.geo_distance import haversine_km
 
 log = get_logger(__name__)
+
+# BMKG's "dirasakan" list reaches back weeks: a quake older than this never opens or changes a
+# bencana, and a biasa/waspada bencana ends this long after its quake (besar/darurat: petugas ends it).
+_UMUR_AKTIF = timedelta(hours=24)
+
+
+def _utc(dt: datetime) -> datetime:
+    return dt if dt.tzinfo else dt.replace(tzinfo=UTC)
 
 
 class BencanaService:
@@ -49,13 +58,19 @@ class BencanaService:
         )
 
         gempa.sudah_evaluasi = True
-
-        # Jika level biasa, tidak membuat bencana baru
-        if result.level == LevelBencana.BIASA and await self.repo.aktif_terbaru() is None:
+        if datetime.now(UTC) - _utc(gempa.waktu_utc) > _UMUR_AKTIF:
             await self.session.flush()
             return None
 
-        bencana = await self.repo.aktif_terbaru()
+        # Gempa hanya masuk ke bencana aktif yang radius terdampaknya mencakup episentrum;
+        # gempa di tempat lain tidak boleh mengubah bencana itu.
+        bencana = await self.repo.aktif_dekat(gempa.lat, gempa.lon)
+        if bencana is not None and (
+            bencana.lat is None or bencana.lon is None
+            or haversine_km(bencana.lat, bencana.lon, gempa.lat, gempa.lon)
+            > (bencana.radius_terdampak_km or radius_terdampak(bencana.magnitudo or 0.0))
+        ):
+            bencana = None
         level_baru = result.level.value
 
         if bencana is None:
@@ -96,7 +111,8 @@ class BencanaService:
 
         # Sudah ada bencana aktif -> tentukan aksi lifecycle
         action = next_state(bencana.level, level_baru, bencana_aktif=True)
-        if action.aksi == "tetap":
+        # Susulan yang lebih kecil tidak menurunkan level; penurunan lewat override petugas.
+        if action.aksi in ("tetap", "turun"):
             # Namun jika tsunami resmi baru muncul, naikkan
             if tsunami.berpotensi and not bencana.potensi_tsunami:
                 action.aksi = "eskalasi"
@@ -145,7 +161,23 @@ class BencanaService:
         )
         return bencana
 
-    async def akhiri(self, bencana_id: str, oleh_user_id: str, alasan: str | None = None) -> Bencana:
+    async def akhiri_kedaluwarsa(self) -> int:
+        """Akhiri bencana biasa/waspada yang gempanya sudah lewat _UMUR_AKTIF."""
+        batas = datetime.now(UTC) - _UMUR_AKTIF
+        jumlah = 0
+        for bencana in await self.repo.aktif():
+            if bencana.level not in (LevelBencana.BIASA.value, LevelBencana.WASPADA.value):
+                continue
+            gempa = await self.session.get(Gempa, bencana.gempa_id) if bencana.gempa_id else None
+            if _utc(gempa.waktu_utc if gempa else bencana.mulai_pada) >= batas:
+                continue
+            await self.repo.add_history(bencana.id, bencana.level, bencana.level,
+                                        "Berakhir otomatis: lebih dari 24 jam tanpa eskalasi", otomatis=True)
+            await self.akhiri(bencana.id, None)
+            jumlah += 1
+        return jumlah
+
+    async def akhiri(self, bencana_id: str, oleh_user_id: str | None, alasan: str | None = None) -> Bencana:
         bencana = await self.repo.get(bencana_id)
         if bencana is None:
             from app.core.exceptions import NotFoundError

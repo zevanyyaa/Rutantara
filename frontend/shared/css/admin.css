@@ -69,7 +69,7 @@
 /* Ruang petugas */
 .rt-admin .rt-sidebar { background: var(--rt-forest); border: 0; color: var(--rt-forest-ink); }
 .rt-admin .rt-sidebar .rt-brand { font: 750 21px/1.2 var(--rt-font); color: inherit; }
-.rt-admin .rt-sidebar .rt-brand-mark { background: var(--rt-forest-soft); color: var(--rt-forest); }
+.rt-admin .rt-sidebar .rt-brand-mark { background: none; }
 .rt-staff-label { display: block; margin-block-start: 5px; font: 500 11px/1.2 var(--rt-mono); color: var(--rt-forest-soft); }
 .rt-admin .rt-sidebar a.nav-link { min-height: 42px; border-radius: var(--rt-radius-sm); color: var(--rt-forest-ink); transition: none; }
 .rt-admin .rt-sidebar a.nav-link.active { background: var(--rt-forest-soft); color: var(--rt-forest); box-shadow: none; }

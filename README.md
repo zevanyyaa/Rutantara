@@ -1,259 +1,431 @@
-# Rutantara V3 — GeoHazard Observatory
+# Rutantara
 
-**Pembaruan V3:** landing page observatorium geobencana, gateway langsung BMKG/USGS, CAP PVMBG, analitik seismik, ShakeMap, filter lokasi, laporan MAGMA terkonfigurasi, arsip dan checklist. Routing lokal V2 tetap dipertahankan. Mulai dari [panduan V3 dan konfigurasi MAGMA](docs/GEOHAZARD_V3.md). Endpoint MAGMA JSON/WMS/lookup memerlukan kontrak asli; tidak ada credential atau data demo yang disajikan sebagai feed nyata.
+**Kenali bumi. Siapkan langkah.**
 
----
+Rutantara adalah platform informasi geobencana untuk wilayah Indonesia: gempa bumi
+terkini dan arsip historis, laporan gunung api dan gerakan tanah dari MAGMA, cek zona
+bahaya, rute evakuasi, pencarian ruang terbuka aman, peringatan untuk wilayah sendiri
+dan anggota keluarga, serta ruang kerja petugas. Seluruh antarmuka berbahasa Indonesia.
 
-> **Perbaikan rute lokal:** lihat [panduan routing lokal](docs/ROUTING_LOCAL.md) untuk konfigurasi graf OSRM per mode, titik evakuasi yang ditinjau, batas administrasi, dan pengujian.
-
-# RUTANTARA
-
-Platform monitoring gempa bumi **khusus wilayah Indonesia**: data realtime + arsip
-historis (sejak 1900-an), deteksi daerah aman (safe routing), akun pengguna, alert
-berlapis, live location saat bencana besar, dan fitur khusus **penduduk pesisir**
-dengan deteksi potensi tsunami. Seluruh antarmuka dalam **Bahasa Indonesia**.
-
-> ⚠️ **Rutantara BUKAN sistem peringatan resmi.** Rujukan resmi gempa dan tsunami
-> adalah **BMKG** (bmkg.go.id) dan **BNPB**. Selalu ikuti arahan otoritas.
+> **Rutantara bukan sistem peringatan resmi.** Rujukan resmi gempa dan tsunami adalah
+> **BMKG** (bmkg.go.id) dan **BNPB**. Selalu ikuti arahan petugas dan otoritas setempat.
 
 ---
 
-## Ringkasan fitur
+## Daftar isi
 
-- **Realtime**: BMKG (prioritas), EMSC WebSocket, USGS feed, FDSN (USGS/EMSC).
-- **Arsip historis**: ISC (reviewed), USGS, EMSC — backfill dengan resume.
-- **Filter Indonesia**: poligon daratan + ZEE (shapely prepared geometry) + filter teks.
-- **Deduplikasi lintas sumber** dengan prioritas & jejak asal.
-- **Klasifikasi level**: biasa / waspada / besar / darurat + potensi tsunami.
-- **Safe routing** (rute jalan tervalidasi melalui OSRM): saat gempa ke area terbuka dan memilih alternatif rute dengan paparan gedung besar terendah (OSM Overpass); saat tsunami ke shelter/tanah tinggi.
-- **Alert berlapis**: Web Push → email → SMS/WA/Telegram (stub), dedupe & throttle.
-- **Live location** saat BESAR/DARURAT (konsen + TTL + audit + retensi).
-- **Dashboard warga** (mobile-first) & **dashboard admin/petugas** multi-panel.
-- **PWA** offline cache, arsip, analitik, simulasi bencana.
+1. [Fitur](#fitur)
+2. [Teknologi](#teknologi)
+3. [Prasyarat](#prasyarat)
+4. [Instalasi lokal](#instalasi-lokal)
+5. [Konfigurasi](#konfigurasi)
+6. [Data MAGMA (opsional)](#data-magma-opsional)
+7. [Menjalankan di server produksi](#menjalankan-di-server-produksi)
+8. [Perintah CLI](#perintah-cli)
+9. [Pengujian](#pengujian)
+10. [Struktur folder](#struktur-folder)
+11. [Dokumentasi lanjutan](#dokumentasi-lanjutan)
+12. [Kredit dan lisensi](#kredit-dan-lisensi)
 
 ---
 
-## Arsitektur singkat
+## Fitur
 
-```
-┌─────────────┐     ┌──────────────┐     ┌───────────────┐
-│  Sumber     │     │  Ingesti     │     │  PostgreSQL   │
-│  ISC/USGS/  │────▶│  fetch →     │────▶│  + PostGIS    │
-│  EMSC/BMKG  │     │  filter →    │     │  (gempa,      │
-└─────────────┘     │  normalize → │     │   bencana,    │
-                    │  dedup →     │     │   alert, lokasi)│
-                    │  persist     │     └───────┬───────┘
-                    └──────┬───────┘             │
-                           ▼                     ▼
-                    ┌──────────────┐     ┌───────────────┐
-                    │  Event bus   │────▶│  Realtime     │
-                    │  (SSE/WS)    │     │  gateway      │
-                    └──────┬───────┘     └───────┬───────┘
-                           ▼                     ▼
-                    ┌──────────────┐     ┌───────────────┐
-                    │  Domain      │     │  Frontend     │
-                    │  disaster/   │     │  (PWA + Leaflet│
-                    │  routing/    │     │   + Alpine)   │
-                    │  alerting    │     └───────────────┘
-                    └──────────────┘
-```
+**Publik (tanpa login)**
+- Peta dan daftar gempa terbaru dari BMKG dan USGS, dengan filter, legenda, ShakeMap
+  dan perbandingan katalog.
+- Observatorium geobencana: laporan gunung api (VAR), gempa dan gerakan tanah dari
+  MAGMA/PVMBG, CAP, seismogram, serta arsip yang bisa dicari.
+- Cek zona bahaya untuk sebuah titik (meminta persetujuan sebelum koordinat dikirim).
+- Simulasi evakuasi di halaman depan.
 
-Proses terpisah: **api**, **worker**, **scheduler**, **realtime** (agar bisa scale).
+**Warga (login)**
+- Status bencana terdekat dari lokasi pengguna dan peringatan layar penuh saat
+  wilayahnya atau anggota keluarganya berada di area terdampak.
+- Rute ke titik evakuasi terdaftar (OSRM bila tersedia) dan pencarian **ruang terbuka
+  aman** dari OpenStreetMap: menjauh dari gedung bertingkat (aturan 1,5 kali tinggi
+  bangunan), lengkap dengan rute jalan kaki.
+- Keluarga: kode undangan, berbagi lokasi saat bencana (dengan persetujuan), check-in.
+- Panduan darurat, laporan warga, informasi pesisir dan tsunami, riwayat.
 
-Struktur folder lengkap ada di bagian bawah / lihat repo.
+**Petugas dan admin**
+- Antrean verifikasi laporan, bencana aktif, peta live, peringatan, arsip, analitik,
+  status sumber data, simulasi bencana, pengguna, zona dan titik aman.
+
+**Sistem**
+- Ingesti realtime (BMKG, USGS) dan arsip historis (ISC, USGS) dengan filter wilayah
+  Indonesia dan deduplikasi lintas sumber.
+- Klasifikasi level bencana (biasa, waspada, besar, darurat) dan potensi tsunami.
+  Gempa hanya digabung ke bencana aktif yang radiusnya mencakup gempa itu, dan gempa
+  susulan yang lebih kecil tidak menurunkan level.
+- PWA dengan cache offline, tema terang dan gelap, CSP ketat (tanpa skrip inline).
+
+---
+
+## Teknologi
+
+| Bagian | Teknologi |
+|---|---|
+| Backend | Python 3.11+, FastAPI, Uvicorn, SQLAlchemy (async), Alembic |
+| Basis data | SQLite (dev dan server tunggal) atau PostgreSQL + PostGIS |
+| Geospasial | Shapely, pyproj, rasterio, networkx (graf jalan kaki), OSM Overpass, OSRM |
+| Antrean dan realtime | Redis (opsional untuk satu proses), ARQ, APScheduler, WebSocket, SSE |
+| Frontend | HTML, JavaScript tanpa framework, Leaflet, Tailwind CSS 3.4 |
 
 ---
 
 ## Prasyarat
 
-- Python 3.11+
-- (Opsional) Node 20+ untuk build CSS Tailwind
-- (Opsional) Docker + Docker Compose
-- (Produksi) PostgreSQL 16 + PostGIS 3.4, Redis 7, OSRM (self-hosted)
+Wajib:
+- **Python 3.11 atau lebih baru**
+- **Node.js 18 atau lebih baru** (hanya untuk build CSS Tailwind)
+- **Git**
+
+Opsional:
+- **Redis 7**: dibutuhkan bila API dijalankan lebih dari satu proses. Untuk satu proses,
+  aplikasi tetap berjalan tanpa Redis.
+- **OSRM**: rute jalan sungguhan ke titik evakuasi. Tanpa OSRM, aplikasi memakai rute
+  cadangan. Pencarian ruang terbuka tidak butuh OSRM.
+- **PostgreSQL 16 + PostGIS 3.4**: untuk skala besar. SQLite cukup untuk satu server.
 
 ---
 
-## Instalasi (dev, SQLite)
+## Instalasi lokal
+
+Langkah berikut sudah diuji dari salinan bersih repositori (Linux, Python 3.12).
+
+### 1. Ambil kode
 
 ```bash
-# 1. Clone & masuk
-cd rutantara
-
-# 2. Buat virtualenv & install
-python -m venv .venv
-# Windows:
-.venv\Scripts\activate
-# Linux/macOS:
-source .venv/bin/activate
-pip install -e "backend[dev]"   # atau: cd backend && pip install -e ".[dev]"
-
-# 3. Konfigurasi
-cp .env.example .env            # Windows: copy .env.example .env
-# default pakai SQLite: DB_URL=sqlite+aiosqlite:///./rutantara.db
-
-# 4. Siapkan geodata (poligon Indonesia, wilayah, pesisir)
-cd backend
-python scripts/prepare_geojson.py
-
-# 5. Migrasi & seed
-alembic upgrade head            # atau: tabel otomatis dibuat saat dev (SQLite)
-python -m app.cli.seed
-
-# 6. Buat admin
-python -m app.cli.create_admin --email admin@rutantara.id --nama Administrator
-
-# 7. Jalankan API
-uvicorn app.main:app --reload --port 8000
-# buka: http://localhost:8000            (dashboard)
-#       http://localhost:8000/docs       (Swagger)
-#       http://localhost:8000/app/public/index.html  (frontend)
+git clone https://github.com/zevanyyaa/Rutantara.git
+cd Rutantara
 ```
 
-**Alternatif Docker** (PostGIS + Redis + semua proses):
+### 2. Buat virtualenv dan pasang dependensi
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -e "backend[dev]"
+```
+
+Pemasangan pertama bisa memakan waktu beberapa menit karena paket geospasial
+(rasterio, scipy, pandas) berukuran besar.
+
+### 3. Siapkan file `.env`
+
+```bash
+cp .env.example backend/.env
+```
+
+Lalu buka `backend/.env` dan isi minimal:
+
+```bash
+# Kunci rahasia JWT. Buat dengan:
+#   python -c "import secrets; print(secrets.token_urlsafe(48))"
+SECRET_KEY=isi-dengan-string-acak-panjang
+```
+
+Nilai lain sudah punya default untuk pengembangan (SQLite di `backend/rutantara.db`).
+Aplikasi juga membaca `.env` di root repo bila ada. Lihat [Konfigurasi](#konfigurasi).
+
+### 4. Build CSS
+
+File `frontend/shared/css/app.build.css` tidak disimpan di git, jadi harus dibuat:
+
+```bash
+npx -y tailwindcss@3.4.19 -i frontend/shared/css/app.css \
+  -o frontend/shared/css/app.build.css --minify
+```
+
+Ulangi perintah ini setiap kali `frontend/shared/css/app.css` diubah.
+
+### 5. Isi data awal dan buat akun admin
+
+```bash
+cd backend
+python -m app.cli seed                                    # opsional: data dan akun demo
+python -m app.cli create_admin --email admin@contoh.id --nama "Administrator"
+```
+
+`create_admin` meminta password lewat prompt. Admin tidak bisa mendaftar sendiri dari
+web; akun admin hanya dibuat lewat perintah ini. Menjalankannya lagi untuk email yang
+sama akan mengatur ulang password-nya.
+
+Akun demo dari `seed` (hanya untuk lokal, jangan dipakai di server publik):
+
+| Peran | Email | Password |
+|---|---|---|
+| Warga | `warga@demo.rutantara.id` | `Demo12345` |
+| Petugas | `petugas@demo.rutantara.id` | `Demo12345` |
+
+Tabel database dibuat otomatis saat aplikasi pertama kali jalan. Untuk PostgreSQL,
+jalankan `alembic upgrade head` dari folder `backend`.
+
+### 6. Jalankan
+
+```bash
+# masih di folder backend
+uvicorn app.main:app --reload --port 8000
+```
+
+Di terminal kedua, jalankan scheduler. Proses ini mengambil gempa BMKG dan USGS secara
+berkala, mengevaluasi level bencana, dan mengirim peringatan. Tanpa scheduler, data gempa
+dan status bencana tidak diperbarui otomatis.
+
+```bash
+cd backend && source ../.venv/bin/activate
+python -m app.scheduler
+```
+
+Buka:
+- `http://localhost:8000`: halaman depan
+- `http://localhost:8000/app/public/login.html`: masuk (warga ke `/app/user/`,
+  admin dan petugas ke `/app/admin/`)
+- `http://localhost:8000/docs`: dokumentasi API interaktif (Swagger)
+- `http://localhost:8000/api/v1/health`: cek kesehatan
+
+---
+
+## Konfigurasi
+
+Semua setelan ada di `.env.example` beserta komentarnya. Yang paling sering diubah:
+
+| Variabel | Fungsi |
+|---|---|
+| `APP_ENV` | `dev`, `prod` atau `test` |
+| `SECRET_KEY` | Kunci JWT. Wajib diganti, minimal 32 karakter acak |
+| `DB_URL` | Default `sqlite+aiosqlite:///./rutantara.db`; PostgreSQL: `postgresql+asyncpg://...` |
+| `REDIS_URL` | Alamat Redis (opsional untuk satu proses) |
+| `TRUSTED_HOSTS`, `CORS_ORIGINS` | Domain yang diizinkan. Tambahkan domain produksi Anda |
+| `PUBLIC_BASE_URL` | URL publik, dipakai untuk tautan di email |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM` | Email verifikasi dan reset password. Tanpa SMTP, login tetap jalan, tetapi reset password lewat email ditolak dengan pesan yang jelas |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Web Push |
+| `BMKG_ENABLED`, `USGS_ENABLED`, `ISC_ENABLED` | Sumber data gempa |
+| `OSRM_URL`, `OSRM_ENABLED` | Server OSRM untuk rute jalan |
+| `OPEN_AREA_*` | Pencarian ruang terbuka: radius, ambang gedung tinggi, faktor jarak aman, endpoint Overpass, cache |
+| `MAGMA_*` | Kredensial dan sinkronisasi MAGMA (lihat bagian berikut) |
+
+Membuat kunci VAPID:
+
+```bash
+python -c "from py_vapid import Vapid; v=Vapid(); v.generate_keys(); print(v.private_pem())"
+```
+
+> Jangan pernah meng-commit `.env`. File itu sudah ada di `.gitignore`.
+
+---
+
+## Data MAGMA (opsional)
+
+Laporan gunung api, gempa dan gerakan tanah dari MAGMA (Badan Geologi) membutuhkan
+kredensial API milik Anda sendiri:
+
+```bash
+MAGMA_APP_ID=...
+MAGMA_SECRET_KEY=...
+MAGMA_SYNC_ENABLED=true
+```
+
+Saat aktif, worker di dalam aplikasi menyalin data MAGMA ke arsip lokal
+`backend/data/magma.sqlite3` secara bertahap (sekitar satu halaman per menit). Arsip
+ini tetap bisa dipakai walau kredensial kelak dicabut, jadi sebaiknya ikut di-backup.
+
+Untuk mengunduh seluruh riwayat laporan gunung api (VAR) lebih cepat, jalankan sekali:
+
+```bash
+cd backend
+python -m app.cli.magma_var_backfill --rate 1     # 1 halaman per detik; bisa dihentikan dan dilanjutkan
+```
+
+Detail endpoint dan batasannya: [docs/GEOHAZARD_V4.md](docs/GEOHAZARD_V4.md).
+
+---
+
+## Menjalankan di server produksi
+
+Contoh berikut untuk satu server Linux dengan SQLite, Node.js dan
+[PM2](https://pm2.keymetrics.io/) sebagai pengelola proses. Systemd juga bisa dipakai
+dengan perintah yang sama.
+
+### 1. Pasang dan siapkan
+
+Ikuti langkah 1 sampai 5 di [Instalasi lokal](#instalasi-lokal), lalu di `backend/.env`:
+
+```bash
+APP_ENV=prod
+SECRET_KEY=...                       # baru, acak, jangan pakai contoh
+TRUSTED_HOSTS=domain-anda.id,localhost,127.0.0.1
+CORS_ORIGINS=https://domain-anda.id
+PUBLIC_BASE_URL=https://domain-anda.id
+```
+
+Jangan menjalankan `seed` di server publik: akun demonya memakai password yang tercantum
+di README ini.
+
+### 2. Jalankan API dengan PM2
+
+```bash
+cd backend
+pm2 start ../.venv/bin/python --name rutantara -- \
+  -m uvicorn app.main:app --host 127.0.0.1 --port 8000 \
+  --proxy-headers --forwarded-allow-ips 127.0.0.1
+pm2 save
+pm2 startup        # ikuti perintah yang dicetak agar PM2 jalan lagi setelah reboot
+```
+
+`--forwarded-allow-ips` diisi alamat reverse proxy Anda, agar alamat IP pengguna terbaca
+benar untuk pembatasan laju (rate limit).
+
+Jalankan juga scheduler (polling gempa, evaluasi bencana, peringatan, pembersihan data):
+
+```bash
+pm2 start ../.venv/bin/python --name rutantara-scheduler -- -m app.scheduler
+pm2 save
+```
+
+Jalankan scheduler hanya **satu** salinan, agar gempa tidak diproses dua kali.
+
+### 3. Reverse proxy dan HTTPS
+
+Letakkan Nginx, Caddy atau Cloudflare Tunnel di depan port 8000. Teruskan header
+`Host`, `X-Forwarded-For` dan `X-Forwarded-Proto`, serta izinkan upgrade WebSocket
+untuk path `/ws/`. Contoh konfigurasi Nginx ada di [`infra/nginx/`](infra/nginx/).
+
+### 4. Pembaruan kode
+
+```bash
+git pull
+source .venv/bin/activate && pip install -e "backend[dev]"
+npx -y tailwindcss@3.4.19 -i frontend/shared/css/app.css -o frontend/shared/css/app.build.css --minify
+pm2 restart rutantara rutantara-scheduler
+```
+
+File frontend dilayani langsung dari folder `frontend/`, jadi perubahan HTML, JS dan
+gambar langsung aktif. Perubahan kode Python baru aktif setelah restart.
+
+### 5. Tugas terjadwal (disarankan)
+
+```cron
+# Backup harian kedua database ke server lain (lihat skrip untuk variabel tujuannya)
+30 2 * * * /path/ke/Rutantara/tools/backup-db.sh >> /path/ke/Rutantara/backend/data/backup-db.log 2>&1
+# Isi cache peta OSM kota rawan gempa tiap Minggu, agar pencarian ruang terbuka
+# tetap jalan saat server Overpass publik penuh
+30 3 * * 0 cd /path/ke/Rutantara/backend && ../.venv/bin/python -m app.cli.open_area_prewarm >> data/open-area-prewarm.log 2>&1
+```
+
+`tools/backup-db.sh` memakai backup online SQLite (aman saat aplikasi menulis), memeriksa
+integritas salinannya, lalu mengirimnya lewat SSH ke `BACKUP_HOST:BACKUP_DIR` dan
+menyimpan 14 hari terakhir. Isi `BACKUP_HOST` dengan alias SSH server backup Anda.
+
+### Alternatif: Docker Compose
+
+Konfigurasi Docker (PostGIS, Redis, API, worker, scheduler, realtime, Nginx) tersedia di
+[`infra/compose/`](infra/compose/):
 
 ```bash
 cp .env.example .env
 docker compose -f infra/compose/docker-compose.yml up -d --build
-# frontend via nginx: http://localhost:8080
-# api:               http://localhost:8000/docs
+docker compose -f infra/compose/docker-compose.yml exec api alembic upgrade head
+docker compose -f infra/compose/docker-compose.yml exec api python -m app.cli create_admin --email admin@contoh.id
 ```
+
+Konfigurasi Docker belum diuji ulang untuk rilis ini. Cara yang sudah teruji adalah
+virtualenv + PM2 di atas.
 
 ---
 
-## Backfill arsip historis
+## Perintah CLI
+
+Jalankan dari folder `backend` dengan virtualenv aktif.
+
+| Perintah | Fungsi |
+|---|---|
+| `python -m app.cli create_admin --email E [--nama N]` | Buat admin atau atur ulang password-nya |
+| `python -m app.cli seed` | Data dan akun demo (lokal saja) |
+| `python -m app.cli backfill --start 2000-01-01 --sumber USGS` | Isi arsip gempa historis (`--resume` untuk melanjutkan) |
+| `python -m app.cli import_csv --file data.csv --sumber USGS` | Impor katalog gempa dari CSV FDSN |
+| `python -m app.cli simulate --skenario gempa_m7` | Simulasi bencana (`gempa_m7`, `tsunami`, `gempa_kecil`, atau `--magnitudo --lat --lon`) |
+| `python -m app.cli purge --expired` | Hapus lokasi live yang sudah lewat masa simpan (`--retensi`, `--semua`) |
+| `python -m app.cli.magma_var_backfill --rate 1` | Unduh seluruh riwayat VAR MAGMA |
+| `python -m app.cli.open_area_prewarm` | Isi cache OSM ruang terbuka untuk kota rawan |
+
+Proses jangka panjang:
+
+| Proses | Kapan dibutuhkan |
+|---|---|
+| `uvicorn app.main:app` | Selalu. Juga menjalankan sinkronisasi MAGMA dan pemanasan feed publik |
+| `python -m app.scheduler` | Selalu, satu salinan. Polling gempa, evaluasi bencana, peringatan |
+| `python -m app.worker`, `python -m app.realtime` | Hanya untuk skala besar dengan Redis |
+
+Target `make` tersedia untuk sebagian perintah di atas; lihat `make help`.
+
+---
+
+## Pengujian
 
 ```bash
 cd backend
-
-# USGS & EMSC sejak 2000 (cepat, data lengkap)
-python -m app.cli.backfill --start 2000-01-01 --end 2024-12-31 --sumber USGS EMSC
-
-# ISC untuk arsip paling lama (reviewed, teringgal ~2 tahun)
-python -m app.cli.backfill --start 1900-01-01 --end 2022-12-31 --sumber ISC
-
-# Resume bila terputus (idempotent, lanjut dari jendela terakhir)
-python -m app.cli.backfill --start 1900-01-01 --resume --sumber ISC
-
-# Impor dari CSV FDSN
-python -m app.cli.import_csv --file data.csv --sumber USGS
+python -m pytest -q                 # semua tes (unit, integrasi, e2e, geohazard)
+python -m pytest tests/unit -q      # hanya unit
+ruff check app tests                # linter
 ```
 
-Catatan: jendela 30 hari per batch, FDSN otomatis dipecah rekursif bila hasil
-mencapai 20.000 baris & jendela > 6 jam. Rate: jeda 0,5 s antar request, retry
-backoff 3/6/9 s.
-
----
-
-## Jadwal pembaruan otomatis
-
-Scheduler (proses terpisah) menjalankan:
-
-| Job | Interval |
-|-----|----------|
-| Poll realtime (BMKG + FDSN 24 jam) | 45–60 detik |
-| Evaluasi bencana | 30 detik |
-| Alert terjadwal | 1 menit |
-| Cleanup lokasi & retensi | 10 menit |
-| Daily update (ISC/USGS/EMSC 2 hari) | tiap hari 01:00 WIB |
-| Laporan harian | tiap hari 07:00 WIB |
-
-```bash
-cd backend
-python -m app.scheduler      # jalankan scheduler
-python -m app.worker         # jalankan worker ARQ
-python -m app.realtime       # jalankan gateway WS/SSE (port terpisah)
-```
-
-Atau via cron job (lihat `.github/workflows/data-refresh.yml`).
-
----
-
-## Simulasi bencana
-
-```bash
-cd backend
-python -m app.cli.simulate --skenario gempa_m7        # M7.0 Palu -> DARURAT
-python -m app.cli.simulate --skenario tsunami          # M8.0 Mentawai + tsunami
-python -m app.cli.simulate --magnitudo 6.5 --lat -6.2 --lon 106.8
-```
-
-Di UI admin: menu **Simulasi**.
-
----
-
-## Testing
-
-```bash
-cd backend
-pytest tests/unit -q            # unit (parser, filter, dedup, klasifikasi, routing)
-pytest tests/integration -q     # integrasi API (auth, simulasi M7, status, dll)
-pytest tests/e2e -q             # skenario M7, tsunami, provider down
-pytest -q                       # semua
-```
-
-Uji beban (opsional): `tests/load/locustfile.py`, `tests/load/ws_stress.py`.
-
----
-
-## Deploy produksi
-
-1. Siapkan PostgreSQL+PostGIS, Redis, OSRM (lihat `infra/`).
-2. Set `.env.prod` (SECRET_KEY kuat, DB_URL Postgres, VAPID keys, SMTP).
-3. Build & jalankan:
-   ```bash
-   docker compose -f infra/compose/docker-compose.yml \
-                  -f infra/compose/docker-compose.prod.yml up -d --build
-   ```
-4. Migrasi: `docker compose exec api alembic upgrade head`
-5. Buat admin: `docker compose exec api python -m app.cli.create_admin ...`
-6. (Tahap akhir) Kubernetes: `kubectl apply -k infra/k8s/overlays/prod`.
-
-Generate VAPID keys untuk Web Push:
-
-```bash
-python -c "from py_vapid import Vapid; v=Vapid(); v.generate_keys(); print(v.private_pem())"
-# isi VAPID_PRIVATE_KEY dan VAPID_PUBLIC_KEY (base64url) di .env
-```
+Tes memakai database sementara, jadi data lokal Anda tidak tersentuh. Uji beban opsional
+ada di `tests/load/`.
 
 ---
 
 ## Struktur folder
 
 ```
-rutantara/
-├── backend/        # FastAPI, domain, ingestion, tasks, cli, tests
-├── frontend/       # public, user, admin, pwa, shared
-├── infra/          # docker, compose, nginx, k8s, terraform, osrm, monitoring
-├── docs/           # arsitektur, api, operasional, privasi, panduan, adr
-├── ml/             # kerangka ML (opsional)
-└── tools/          # skrip bantu
+Rutantara/
+├── backend/
+│   ├── app/
+│   │   ├── api/          # endpoint REST v1 dan WebSocket
+│   │   ├── cli/          # perintah admin dan pemeliharaan
+│   │   ├── config/       # settings (.env) dan konstanta
+│   │   ├── domain/       # logika inti: bencana, routing, ruang terbuka, geohazard/MAGMA
+│   │   ├── ingestion/    # fetcher, parser, filter Indonesia, deduplikasi
+│   │   ├── models/       # model SQLAlchemy
+│   │   ├── repositories/ # akses data
+│   │   ├── services/     # alur bisnis (auth, bencana, keluarga, status warga)
+│   │   └── main.py       # aplikasi FastAPI
+│   ├── data/             # geojson Indonesia (di git); arsip MAGMA dan cache OSM (tidak)
+│   └── tests/
+├── frontend/
+│   ├── public/           # halaman depan, login, daftar
+│   ├── user/             # dashboard warga
+│   ├── admin/            # ruang petugas
+│   ├── pwa/              # service worker, manifest, ikon
+│   └── shared/           # CSS, JS bersama, logo
+├── infra/                # docker, compose, nginx, k8s, osrm, monitoring
+├── docs/                 # arsitektur, API, operasional, privasi, panduan, ADR
+└── tools/                # skrip bantu (backup database, dll.)
 ```
 
 ---
 
-## Dokumentasi
+## Dokumentasi lanjutan
 
 - Arsitektur: [`docs/arsitektur/`](docs/arsitektur/)
-- API: [`docs/api/`](docs/api/) (Swagger interaktif di `/docs`)
-- Operasional & runbook: [`docs/operasional/`](docs/operasional/)
-- Privasi & retensi: [`docs/privasi/`](docs/privasi/)
-- Panduan pengguna/petugas/admin: [`docs/panduan/`](docs/panduan/)
+- API: [`docs/api/`](docs/api/), atau Swagger di `/docs` saat aplikasi berjalan
+- Operasional, backup dan pemulihan: [`docs/operasional/`](docs/operasional/)
+- Privasi dan retensi data: [`docs/privasi/`](docs/privasi/)
+- Panduan warga, petugas dan admin: [`docs/panduan/`](docs/panduan/)
 - Keputusan desain (ADR): [`docs/adr/`](docs/adr/)
+- Routing lokal dan OSRM: [`docs/ROUTING_LOCAL.md`](docs/ROUTING_LOCAL.md)
+- Observatorium geobencana dan MAGMA: [`docs/GEOHAZARD_V4.md`](docs/GEOHAZARD_V4.md)
+- Riwayat perubahan: [`CHANGELOG.md`](CHANGELOG.md)
 
 ---
 
-## Kredit & lisensi
+## Kredit dan lisensi
 
-Sumber data: **ISC**, **USGS**, **EMSC**, **BMKG**. Peta: OpenStreetMap.
-Lisensi kode: MIT (lihat [LICENSE](LICENSE)).
+Sumber data: **BMKG**, **USGS**, **ISC**, **MAGMA Indonesia / PVMBG (Badan Geologi)**.
+Peta dan data bangunan: **OpenStreetMap** contributors.
 
-> Rutantara bukan sistem peringatan resmi. Rujukan resmi: **BMKG** (bmkg.go.id) &
+Lisensi kode: MIT, lihat [LICENSE](LICENSE).
+
+> Rutantara bukan sistem peringatan resmi. Rujukan resmi: **BMKG** (bmkg.go.id) dan
 > **BNPB**.
-
-### V4 Resilient GeoHazard Observatory
-
-Panduan lengkap: [GEOHAZARD_V4.md](docs/GEOHAZARD_V4.md). Cache disk publik terpisah dari database pengguna, EMSC, EarthScope, perbandingan katalog, dan inventaris produk USGS. Paket configured menyimpan kredensial pemilik proyek pada `backend/.env` (jangan dibagikan). Endpoint MAGMA terautentikasi tetap perlu mapping resmi.
-
-### V4.1 Hotfix PVMBG
-
-Lihat [GEOHAZARD_V4_1.md](docs/GEOHAZARD_V4_1.md). Laporan gempa dan gerakan tanah kini dapat memakai indeks web publik Badan Geologi ketika MAGMA JSON belum tersedia. Tidak ada perubahan kredensial atau database.

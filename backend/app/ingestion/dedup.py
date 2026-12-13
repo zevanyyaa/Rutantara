@@ -1,8 +1,8 @@
 """Deduplikasi lintas sumber.
 
 Dua event dianggap sama jika selisih waktu <= 15 detik dan selisih lat/lon
-<= 0.5 derajat. Prioritas historis: ISC > USGS > EMSC. Prioritas realtime:
-BMKG > EMSC > USGS. Event prioritas lebih tinggi menggantikan yang lebih rendah.
+<= 0.5 derajat. Prioritas historis: ISC > USGS. Prioritas realtime:
+BMKG > USGS. Event prioritas lebih tinggi menggantikan yang lebih rendah.
 """
 
 from __future__ import annotations

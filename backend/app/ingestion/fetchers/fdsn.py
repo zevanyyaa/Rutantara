@@ -1,4 +1,4 @@
-"""Fetcher FDSN generik (ISC/USGS/EMSC) dengan pemecahan jendela rekursif."""
+"""Fetcher FDSN generik (ISC/USGS) dengan pemecahan jendela rekursif."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ class FDSNFetcher(BaseFetcher):
             "minlongitude": self._s.idn_min_lon,
             "maxlongitude": self._s.idn_max_lon,
         }
-        # ISC: JANGAN kirim limit. USGS & EMSC: limit=20000.
+        # ISC: JANGAN kirim limit. USGS: limit=20000.
         if self.sumber != "ISC":
             params["limit"] = self._s.fdsn_request_limit
         return params
@@ -98,12 +98,3 @@ class USGSFetcher(FDSNFetcher):
     def __init__(self, client=None) -> None:
         super().__init__(client)
         self.url = self._s.usgs_url
-
-
-class EMSCFetcher(FDSNFetcher):
-    sumber = "EMSC"
-    realtime = False
-
-    def __init__(self, client=None) -> None:
-        super().__init__(client)
-        self.url = self._s.emsc_url

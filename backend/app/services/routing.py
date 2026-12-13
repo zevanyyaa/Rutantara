@@ -1,21 +1,32 @@
 """Layanan routing lokal: kandidat aktif, tipe tepat, dan jalan terverifikasi secara geometris."""
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass, field
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config.logging_conf import get_logger
 from app.config.settings import get_settings
 from app.domain.geo.polygon import inside_zona_tsunami
 from app.domain.routing.engine import RouteOption, RoutingEngine
 from app.domain.routing.hazard_filter import endpoint_is_safe_target
 from app.domain.routing.locality import LocalScope, make_scope
 from app.domain.routing.multimodal import is_valid_mode
+from app.domain.routing.open_area import analyse_areas, get_open_area_fetcher
 from app.domain.routing.safe_zone import SafePoint, rank_candidates
+from app.domain.routing.walk_route import get_walk_router
 from app.repositories.geo import TitikAmanRepository
+
+log = get_logger(__name__)
 
 OPEN_AREA_JENIS = {"titik_kumpul", "tanah_tinggi"}
 TSUNAMI_JENIS = {"shelter", "tanah_tinggi", "titik_kumpul"}
+
+DISCLAIMER_OPEN_AREA = (
+    "Hasil hanya estimasi dari data OpenStreetMap dan tidak menjamin keselamatan. "
+    "Data bangunan bisa tidak lengkap. Ikuti arahan BMKG/BPBD dan petugas di lapangan."
+)
 
 
 @dataclass
@@ -26,6 +37,32 @@ class RouteSearch:
     radius_km: float = 0.0
     wilayah: str | None = None
     jumlah_kandidat: int = 0
+
+
+@dataclass
+class OpenAreaRoute:
+    """Satu ruang terbuka + rute jalan kaki menuju ke sana."""
+
+    area: object  # OpenArea
+    jarak_m: float = 0.0
+    durasi_detik: float = 0.0
+    geometri: dict | None = None
+    petunjuk: list[str] = field(default_factory=list)
+    sumber: str = "osm_lokal"
+    skor: float = 0.0
+    risiko: str = "rendah"
+
+
+@dataclass
+class OpenAreaSearch:
+    """Hasil pencarian ruang terbuka terdekat saat gempa."""
+
+    lokasi: list[OpenAreaRoute] = field(default_factory=list)
+    status: str = "tidak_ada_lokasi"
+    pesan: str = ""
+    radius_m: int = 800
+    jumlah_kandidat: int = 0
+    disclaimer: str = DISCLAIMER_OPEN_AREA
 
 
 class RoutingService:
@@ -103,6 +140,92 @@ class RoutingService:
     async def rute_aman(self, from_lat: float, from_lon: float, mode: str = "foot",
                         jenis: str | None = None, tsunami_mode: bool = False) -> list[RouteOption]:
         return (await self.search(from_lat, from_lon, mode, jenis, tsunami_mode)).routes
+
+    async def search_open_area(self, from_lat: float, from_lon: float) -> OpenAreaSearch:
+        """Cari ruang terbuka terdekat yang jauh dari bangunan tinggi + rute kaki.
+
+        Alur: ambil data OSM (bangunan/ruang terbuka/penalti) -> nilai tiap
+        ruang terbuka (luas, jarak ke bangunan tinggi, aturan 1,5x tinggi,
+        penalti jembatan/listrik) -> ambil top-N -> hitung rute jalan kaki.
+        """
+        s = self._s
+        radius = int(s.open_area_radius_m)
+        result = OpenAreaSearch(radius_m=radius)
+        if not (s.open_area_osm_enabled and s.overpass_enabled):
+            result.status = "osm_nonaktif"
+            result.pesan = ("Pencarian ruang terbuka berbasis OpenStreetMap dinonaktifkan "
+                            "pada server ini. Ikuti rambu dan arahan petugas.")
+            return result
+
+        try:
+            data = await get_open_area_fetcher().fetch(from_lat, from_lon)
+        except Exception as exc:  # noqa: BLE001 - kegagalan jaringan OSM
+            log.warning("open_area_fetch_gagal", error=type(exc).__name__)
+            data = None
+        if data is None:
+            result.status = "osm_tidak_tersedia"
+            result.pesan = ("Data OpenStreetMap tidak dapat diambil saat ini. "
+                            "Jangan menganggap area di sekitar aman; ikuti arahan petugas.")
+            return result
+
+        areas = analyse_areas(
+            user_lat=from_lat,
+            user_lon=from_lon,
+            areas=data.get("areas") or [],
+            buildings=data.get("buildings") or [],
+            penalties=data.get("penalties") or [],
+            settings=s,
+            top_n=s.open_area_top_n,
+        )
+        result.jumlah_kandidat = len(areas)
+        if not areas:
+            result.status = "tidak_ada_lokasi"
+            result.pesan = (f"Tidak ada ruang terbuka yang memenuhi kriteria dalam radius "
+                            f"{radius} m. Bergeraklah ke area lapang terdekat dan jauhi "
+                            "gedung tinggi, kaca, dan tiang listrik.")
+            return result
+
+        # Rute jalan kaki untuk tiap lokasi teratas (paralel, toleran kegagalan).
+        router = get_walk_router()
+        roads = data.get("roads") or []
+
+        async def build(area) -> OpenAreaRoute:
+            item = OpenAreaRoute(area=area, skor=area.skor,
+                                 risiko="rendah" if area.aman else "sedang")
+            try:
+                walk = await router.route(from_lat, from_lon, area.lat, area.lon, roads)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("walk_route_gagal", error=type(exc).__name__)
+                walk = None
+            if walk is not None:
+                item.jarak_m = walk.jarak_m
+                item.durasi_detik = walk.durasi_detik
+                item.geometri = walk.geometri
+                item.petunjuk = walk.petunjuk
+                item.sumber = walk.sumber
+            else:
+                # Tetap tampilkan titiknya, tanpa garis rute palsu.
+                item.petunjuk = [
+                    "Rute jalan tidak tersedia untuk lokasi ini. Titik tetap ditampilkan "
+                    "sebagai area terbuka terdekat; jangan menebak jalur."
+                ]
+                item.sumber = "tanpa_rute"
+            return item
+
+        hasil = await asyncio.gather(*[build(a) for a in areas], return_exceptions=True)
+        lokasi = [h for h in hasil if isinstance(h, OpenAreaRoute)]
+        if not lokasi:
+            result.status = "tidak_ada_rute"
+            result.pesan = ("Ruang terbuka ditemukan, tetapi rute jalan kaki tidak dapat "
+                            "dihitung. Bergeraklah ke area lapang terdekat dengan hati-hati.")
+            return result
+
+        result.lokasi = sorted(lokasi, key=lambda x: (not x.area.aman, -x.skor, x.jarak_m or 1e9))[: s.open_area_top_n]
+        punya_rute = any(x.geometri for x in result.lokasi)
+        result.status = "ok" if punya_rute else "sebagian"
+        result.pesan = ("Lokasi ruang terbuka terdekat beserta estimasi rute jalan kaki. "
+                        + DISCLAIMER_OPEN_AREA)
+        return result
 
     async def terdekat(self, lat: float, lon: float, jenis: str | None = None,
                        limit: int = 10) -> list[tuple[SafePoint, float]]:

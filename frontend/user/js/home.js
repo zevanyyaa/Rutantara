@@ -43,8 +43,11 @@ function setStatus(s) {
   if (sb.magnitudo != null) meta.push(`<span class="rt-pill">${RT.fmt.mag(sb.magnitudo)}</span>`);
   if (sb.jarak_km != null) meta.push(`<span class="rt-pill">${RT.fmt.jarak(sb.jarak_km)} dari Anda</span>`);
   if (s.rute) meta.push(`<span class="rt-pill">Rute: ${escapeText(s.rute.tujuan)}</span>`);
+  if (Array.isArray(s.keluarga_terdampak) && s.keluarga_terdampak.length) meta.push(`<span class="rt-pill">Keluarga terdampak: ${s.keluarga_terdampak.length}</span>`);
   document.getElementById("status-meta").innerHTML = meta.join("");
-  if (level === "darurat" && window.RT.uitriggerDarurat) RT.uitriggerDarurat(sb);
+  if ((s.alert_aktif || level === "darurat") && window.RT.uitriggerDarurat) {
+    RT.uitriggerDarurat({ ...sb, alasan: s.alert_alasan, keluarga: s.keluarga_terdampak });
+  }
 }
 
 async function loadStatus() {
@@ -151,6 +154,46 @@ function placeUser() {
   );
 }
 
+// Checkpoint utama: titik acuan untuk alert wilayah, rute, dan status keluarga.
+async function loadCheckpoint() {
+  const box = document.getElementById("status-checkpoint");
+  let u = RT.store.user || {};
+  try { u = await RT.api.get("/user/me"); RT.store.user = u; } catch (e) { /* pakai cache lokal */ }
+  const ok = Number.isFinite(Number(u.lat)) && Number.isFinite(Number(u.lon));
+  box.innerHTML = ok
+    ? `<span class="rt-pill">Checkpoint utama: ${Number(u.lat).toFixed(4)}, ${Number(u.lon).toFixed(4)}</span>` +
+      `<button class="rt-btn rt-btn-sm" type="button" id="btn-checkpoint">Tampilkan alamat saya</button>` +
+      `<a class="rt-btn rt-btn-sm" href="/app/user/profil.html">Alamat</a>`
+    : `<span class="rt-badge rt-badge-soft-warning">Checkpoint utama belum diisi — alert wilayah belum aktif</span>` +
+      `<button class="rt-btn rt-btn-sm rt-btn-primary" type="button" id="btn-checkpoint">Tampilkan alamat saya</button>`;
+  document.getElementById("btn-checkpoint").addEventListener("click", setCheckpoint);
+}
+
+async function setCheckpoint() {
+  if (!navigator.geolocation) { RT.fmt.toast("Perangkat tidak mendukung geolokasi", "error"); return; }
+  const btn = document.getElementById("btn-checkpoint");
+  const finish = RT.ui.pending(btn, { keepFocus: true });
+  try {
+    const pos = await new Promise((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(
+        resolve,
+        (e) => reject(new Error(e.message || "izin lokasi ditolak")),
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      )
+    );
+    const u = await RT.api.put("/user/me", { lat: pos.coords.latitude, lon: pos.coords.longitude });
+    RT.store.user = { ...(RT.store.user || {}), ...u };
+    userPos = { lat: u.lat, lon: u.lon };
+    if (userMarker) userMarker.setLatLng([u.lat, u.lon]);
+    else userMarker = L.marker([u.lat, u.lon]).addTo(map).bindPopup("Checkpoint utama Anda");
+    document.getElementById("loc-status").textContent = "checkpoint utama tersimpan";
+    RT.fmt.toast("Checkpoint utama disimpan: " + Number(u.lat).toFixed(4) + ", " + Number(u.lon).toFixed(4), "sukses");
+    await loadCheckpoint();
+    loadStatus();
+  } catch (e) { RT.fmt.toast("Gagal menyimpan lokasi: " + e.message, "error"); }
+  finally { finish(); }
+}
+
 // Sesuaikan viewport peta ke data + posisi user
 document.getElementById("btn-fit").addEventListener("click", () => {
   RT.map.fitToPoints(map, gempaLayer, userPos);
@@ -183,6 +226,7 @@ RT.notif.start((msg) => {
 });
 
 placeUser();
+loadCheckpoint();
 loadStatus();
 loadGempa();
 loadPesisir();

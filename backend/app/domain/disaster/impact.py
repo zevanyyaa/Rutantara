@@ -53,6 +53,14 @@ def radius_terdampak(mag: float) -> float:
     return 30.0
 
 
+def bencana_terdekat(items: list, lat: float | None, lon: float | None):
+    """Bencana terdekat ke titik; tanpa titik atau koordinat, yang pertama (terbaru)."""
+    berlokasi = [b for b in items if b.lat is not None and b.lon is not None]
+    if lat is None or lon is None or not berlokasi:
+        return items[0] if items else None
+    return min(berlokasi, key=lambda b: haversine_km(b.lat, b.lon, lat, lon))
+
+
 def dalam_radius(
     epic_lat: float, epic_lon: float, lat: float, lon: float, radius_km: float
 ) -> bool:

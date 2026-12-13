@@ -18,15 +18,15 @@ def _ev(sumber, offset_s=0, lat=0.5, lon=99.5, mag=5.0):
 
 
 def test_merge_same_event_keeps_higher_priority_historical():
-    # USGS > EMSC (historis)
-    events = [_ev("EMSC"), _ev("USGS", offset_s=5)]
+    # USGS > BMKG (historis: BMKG tidak ada di urutan historis -> prioritas terendah)
+    events = [_ev("BMKG"), _ev("USGS", offset_s=5)]
     result = dedup_events(events)
     assert len(result.kanonik) == 1
     assert result.kanonik[0].sumber == "USGS"
 
 
 def test_isc_highest_priority_historical():
-    events = [_ev("USGS"), _ev("EMSC"), _ev("ISC", offset_s=3)]
+    events = [_ev("USGS"), _ev("BMKG"), _ev("ISC", offset_s=3)]
     result = dedup_events(events)
     assert len(result.kanonik) == 1
     assert result.kanonik[0].sumber == "ISC"
@@ -35,9 +35,9 @@ def test_isc_highest_priority_historical():
 def test_realtime_bmkg_priority():
     bmkg = _ev("BMKG", lat=0.5, lon=99.5)
     bmkg.is_realtime = True
-    emsc = _ev("EMSC")
-    emsc.is_realtime = True
-    result = dedup_events([emsc, bmkg])
+    usgs = _ev("USGS")
+    usgs.is_realtime = True
+    result = dedup_events([usgs, bmkg])
     assert result.kanonik[0].sumber == "BMKG"
 
 
@@ -48,6 +48,6 @@ def test_different_events_not_merged():
 
 
 def test_time_beyond_tolerance_not_merged():
-    events = [_ev("USGS", offset_s=0), _ev("EMSC", offset_s=120)]
+    events = [_ev("USGS", offset_s=0), _ev("BMKG", offset_s=120)]
     result = dedup_events(events)
     assert len(result.kanonik) == 2

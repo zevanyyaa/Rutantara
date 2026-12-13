@@ -99,6 +99,8 @@ async def test_volcano_history_is_per_code_and_uses_notice_number(tmp_path):
         if request.url.path.endswith("/filter"):
             assert request.url.params["code"] == "KRA"
             assert request.url.params["start_date"] == "2015-05-01"
+            # Upstream answers 422 "Date must be before today" otherwise.
+            assert request.url.params["end_date"] < datetime.now(WIB).date().isoformat()
             older = {**report, "laporan_terakhir": {"noticenumber": "202607121200", "tanggal": "2026-07-12"}}
             return httpx.Response(200, json={"data": [report, older], "current_page": 1, "last_page": 1})
         return httpx.Response(200, json=[report])
@@ -131,3 +133,43 @@ async def test_worker_lock_and_provider_retry_after_apply_across_instances(tmp_p
     await sync_magma(two)
     assert len(calls) == 1
     assert (await two.magma("landslide"))["state"] == "unavailable"
+
+
+async def test_empty_current_window_completes(tmp_path):
+    """MAGMA returns last_page 0 for a window without events; that must not count as a failure."""
+    def respond(request):
+        params = request.url.params
+        if "start_date" not in params:  # history: one page, done
+            return httpx.Response(200, json={"data": [], "meta": {"current_page": 1, "last_page": 1}})
+        return httpx.Response(200, json={"data": [], "meta": {"current_page": 1, "last_page": 0, "total": 0}})
+
+    service = gateway(tmp_path, ["earthquake"], respond)
+    await sync_magma(service)
+    await sync_magma(service)
+    state = service.magma_store.state(service.disk_key("magma:earthquake"))
+    assert "error" not in state
+    assert state["through"] == datetime.now(WIB).date().isoformat()
+
+
+async def test_var_backfill_cli_pages_through_and_finishes(tmp_path):
+    from app.cli.magma_var_backfill import backfill_var
+
+    def report(n):
+        return {"gunung_api": {"code": "KRA", "nama": "Krakatau"},
+                "laporan_terakhir": {"noticenumber": f"2026071{n}1200", "tanggal": f"2026-07-1{n}"}}
+
+    def respond(request):
+        if request.url.path.endswith("/filter"):
+            page = int(request.url.params["page"])
+            return httpx.Response(200, json={"data": [report(page)], "current_page": page, "last_page": 3})
+        return httpx.Response(200, json=[report(9)])
+
+    service = gateway(tmp_path, ["volcano"], respond)
+    await sync_magma(service)  # worker fills the volcano list (heads) and fetches page 1
+    assert await backfill_var(service, rate=1000, log=lambda m: None) is True
+    result = await service.magma_archive("volcano", None, None, "", 10, 0)
+    assert result["backfill_complete"] is True
+    ids = {row["id"] for row in result["data"]}
+    # 3 history pages plus the latest-report snapshot the worker archives.
+    assert {f"magma:volcano:KRA:2026071{n}1200" for n in (1, 2, 3)} <= ids
+    assert result["total"] == 4

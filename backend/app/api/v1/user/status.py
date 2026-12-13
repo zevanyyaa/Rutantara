@@ -2,16 +2,24 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from typing import Literal
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import db_session, get_current_user
+from app.core.rate_limit import limiter
+from app.domain.routing.open_area import JENIS_LABEL
 from app.domain.geo.polygon import inside_pesisir, inside_zona_tsunami
 from app.models.user import User
 from app.repositories.bencana import BencanaRepository
 from app.repositories.laporan import LaporanRepository
-from app.schemas.routing import PesisirStatusOut, RuteOut, TitikAmanOut
+from app.schemas.routing import (
+    PesisirStatusOut,
+    RuangTerbukaOut,
+    RuangTerbukaOutRoot,
+    RuteOut,
+    TitikAmanOut,
+)
 from app.services.routing import RoutingService
 from app.services.user import UserService
 
@@ -49,7 +57,7 @@ async def rute_aman(
     session: AsyncSession = Depends(db_session),
 ):
     svc = RoutingService(session)
-    bencana = await BencanaRepository(session).aktif_terbaru()
+    bencana = await BencanaRepository(session).aktif_dekat(lat, lon)
     dekat_pantai = inside_pesisir(lon, lat) or inside_zona_tsunami(lon, lat)
     tsunami_mode = bool(bencana and bencana.potensi_tsunami and dekat_pantai)
     result = await svc.search(lat, lon, mode=mode, jenis=jenis, tsunami_mode=tsunami_mode)
@@ -88,6 +96,62 @@ async def rute_aman(
             "skor": top.skor, "risiko": top.risiko, "petunjuk": top.petunjuk,
         },
         alternatif=alternatif,
+    )
+
+
+def _ruang_terbuka_limit(endpoint):
+    # Each new coordinate costs an Overpass call and a worker thread.
+    return limiter.limit("6/minute")(endpoint) if limiter else endpoint
+
+
+@router.get("/rute/ruang-terbuka", response_model=RuangTerbukaOutRoot)
+@_ruang_terbuka_limit
+async def rute_ruang_terbuka(
+    request: Request,
+    lat: float = Query(..., ge=-90, le=90),
+    lon: float = Query(..., ge=-180, le=180),
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(db_session),
+):
+    """Ruang terbuka terdekat yang jauh dari bangunan tinggi + rute jalan kaki.
+
+    Dipakai saat gempa: pengguna menekan tombol, sistem menampilkan lokasi
+    terbuka terdekat yang aman dari bangunan tinggi beserta rute jalannya.
+    """
+    svc = RoutingService(session)
+    hasil = await svc.search_open_area(lat, lon)
+    lokasi = [
+        RuangTerbukaOut(
+            id=item.area.id,
+            nama=item.area.label(),
+            jenis=item.area.jenis,
+            label_jenis=JENIS_LABEL.get(item.area.jenis, "Ruang terbuka"),
+            lat=item.area.lat,
+            lon=item.area.lon,
+            luas_m2=item.area.luas_m2,
+            jarak_bangunan_m=item.area.jarak_bangunan_m,
+            tinggi_bangunan_m=item.area.tinggi_bangunan_m,
+            jarak_aman_m=item.area.jarak_aman_m,
+            aman=item.area.aman,
+            penalti=item.area.penalti,
+            alasan_penalti=item.area.alasan_penalti,
+            skor=item.skor,
+            jarak_user_m=item.area.jarak_user_m,
+            jarak_rute_m=item.jarak_m or None,
+            durasi_detik=item.durasi_detik or None,
+            geometri=item.geometri,
+            sumber_rute=item.sumber,
+            petunjuk=item.petunjuk,
+        )
+        for item in hasil.lokasi
+    ]
+    return RuangTerbukaOutRoot(
+        lokasi=lokasi,
+        status=hasil.status,
+        pesan=hasil.pesan,
+        radius_m=hasil.radius_m,
+        jumlah_kandidat=hasil.jumlah_kandidat,
+        disclaimer=hasil.disclaimer,
     )
 
 

@@ -13,7 +13,7 @@ log = get_logger(__name__)
 
 
 async def daily_update() -> dict:
-    """Ambil ISC/USGS/EMSC untuk 2 hari terakhir (melengkapi realtime)."""
+    """Ambil ISC/USGS untuk 2 hari terakhir (melengkapi realtime)."""
     settings = get_settings()
     end = datetime.now(UTC)
     start = end - timedelta(days=2)
@@ -22,7 +22,6 @@ async def daily_update() -> dict:
         for sumber, aktif in (
             ("ISC", settings.isc_enabled),
             ("USGS", settings.usgs_enabled),
-            ("EMSC", settings.emsc_enabled),
         ):
             if not aktif:
                 continue
